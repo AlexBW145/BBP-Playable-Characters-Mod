@@ -416,7 +416,21 @@ namespace BBP_Playables.Core.Patches
         }
 
         [HarmonyPatch(typeof(StickerManager), nameof(StickerManager.GiveRandomStickers)), HarmonyPrefix]
-        static void ExcludeStickersThatAreNotForThatPlayable(ref WeightedSticker[] potentialStickers) // I patched WeightedListExtenstions but it bugs fresh packets.
+        private static void FilterOutPlayableStickers(ref WeightedSticker[] potentialStickers) => potentialStickers = ExcludeStickersThatAreNotForThatPlayable(potentialStickers).ToArray<WeightedSticker>();
+        [HarmonyPatch(typeof(WeightedListExtenstions), nameof(WeightedListExtenstions.RandomSelection), [typeof(List<WeightedSticker>)]), HarmonyPrefix]
+        private static void FilterOutPlayableStickers(ref List<WeightedSticker> weightedStickers) => weightedStickers = ExcludeStickersThatAreNotForThatPlayable(weightedStickers).ToList<WeightedSticker>();
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.ControlledRandomSelection))]
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.ControlledRandomIndex))]
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.RandomSelection))]
+        [HarmonyPrefix]
+        private static void FilterOutPlayableStickers(ref WeightedSelection<Sticker>[] items) => items = ExcludeStickersThatAreNotForThatPlayable(items.Cast<WeightedSticker>()).ToArray<WeightedSelection<Sticker>>();
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.RandomIndexList))]
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.ControlledRandomIndexList))]
+        [HarmonyPatch(typeof(WeightedSelection<Sticker>), nameof(WeightedSelection<Sticker>.ControlledRandomSelectionList))]
+        [HarmonyPrefix]
+        private static void FilterOutPlayableStickers(ref List<WeightedSelection<Sticker>> items) => items = ExcludeStickersThatAreNotForThatPlayable(items.Cast<WeightedSticker>()).ToList<WeightedSelection<Sticker>>();
+
+        static IEnumerable<WeightedSticker> ExcludeStickersThatAreNotForThatPlayable(IEnumerable<WeightedSticker> potentialStickers)
         {
             var metaStorage = StickerMetaStorage.Instance;
             List<WeightedSticker> dupe = [.. potentialStickers];
@@ -426,7 +440,7 @@ namespace BBP_Playables.Core.Patches
                 if (!playablecharsSticker.CanBeApplied())
                     dupe.Remove(sticker);
             });
-            potentialStickers = dupe.ToArray();
+            return dupe.AsEnumerable();
         }
 
         [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.UpdateTargetInventorySize)), HarmonyPostfix]
