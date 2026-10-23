@@ -26,6 +26,8 @@
 {"key":"Desc_Speedrunner","value":"He just wants to beat Hide and Seek for fun,\nPrincipal of the Thing considers this as \"running in the halls\"\ndue to him breaking one of the school rules!"},
 {"key":"Magical Student","value":"Magical Student"},
 {"key":"Desc_Magical","value":"Wields a magic wand and does not care about the school rules,\nso he randomly sends people to detention.\n\n* Has a dumb brain"},
+{"key":"The Opuntia","value":"The Opuntia"},
+{"key":"Desc_Opuntia","value":"A living cacti that ended up traveling all the way\nto Baldi's schoolhouse in interest of others.\n\nP. Ability Photosynthesis:\nWhen the level starts, she will start to undergo growth.\nIf enough growth has passed, she will undergo blooming\nwith boosted movement speed and max stamina\nwith the cost of boosted stamina drain while running.\n\nP. Ability: Spike Burst\nAt some time, if she collided with a character that interrupts her,\nshe will burst out spikes from her skin,\ntemporarily blinding them for a very short period of time."},
 {"key":"Random Playable","value":"Random"},
 {"key":"Desc_RandomPlayable","value":"What character will you be?\n(Picks only unlocked characters!)"},
 
@@ -41,5 +43,7 @@
 {"key":"Itm_MagicWand","value":"Magical Wand"},
 {"key":"Desc_MagicWand","value":"Magical Wand\nUse this to send any random person to detention!\nBut does it make your brain dumb?"},
 {"key":"Vfx_MGS_Magic","value":"[CASTS MAGIC]"},
-{"key":"Vfx_MGS_PrepMagic","value":"[PREPARING MAGIC]"}
+{"key":"Vfx_MGS_PrepMagic","value":"[PREPARING MAGIC]"},
+{"key":"Sfx_Opuntia_SpikeBurst","value":"[BOING!]"},
+{"key":"Sfx_Opuntia_Bloom","value":"[RUSTLE]"}
  ]}

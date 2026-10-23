@@ -36,7 +36,7 @@ namespace BBP_Playables.Core
     {
         private const string PLUGIN_GUID = "alexbw145.baldiplus.playablecharacters";
         private const string PLUGIN_NAME = "Custom Playable Characters in Baldi's Basics Plus (Core - Base Game)";
-        private const string PLUGIN_VERSION = "0.1.5.3"; // UPDATE EVERY TIME!!
+        private const string PLUGIN_VERSION = "0.1.6.0"; // UPDATE EVERY TIME!!
 
         public static PlayableCharsPlugin Instance { get; private set; }
         public static PlayableCharacterMetaStorage playablesMetaStorage { get; private set; } = new PlayableCharacterMetaStorage();
@@ -231,7 +231,10 @@ There will be improvements and additions once new updates come out, but some cha
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "NPC_openingpresent1.wav"), "Sfx_ShrinkMachine_Door", SoundType.Effect, Color.white),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "NPC_openingpresent2.wav"), "Sfx_ShrinkMachine_Door", SoundType.Effect, Color.white),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "magicalplayable_prep.wav"), "Vfx_MGS_PrepMagic", SoundType.Effect, mgssubtitle),
-                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "magicalplayable_throw.wav"), "Vfx_MGS_Magic", SoundType.Effect, mgssubtitle)
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "magicalplayable_throw.wav"), "Vfx_MGS_Magic", SoundType.Effect, mgssubtitle),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_spike.wav"), "Sfx_Opuntia_SpikeBurst", SoundType.Effect, Color.white, 0.25f),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bloom.wav"), "Sfx_Opuntia_Bloom", SoundType.Effect, Color.white, 0.91f),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bounce.wav"), "Sfx_Opuntia_Bounce", SoundType.Effect, Color.white, 0f /*0.63f*/),
             ],
             [
                 "Music/NewPlayerUnlocked",
@@ -241,13 +244,31 @@ There will be improvements and additions once new updates come out, but some cha
                 "Items/PresentOpen1",
                 "Items/PresentOpen2",
                 "Items/MagicalWandPrep",
-                "Items/MagicalWandUse"
+                "Items/MagicalWandUse",
+                "Opuntia/SpikeBurst",
+                "Opuntia/BloomEffect",
+                "Opuntia/Bounce"
             ]);
+            List<SoundObject> land = new List<SoundObject>();
+            for (int i = 0; i < 5; i++)
+            {
+                land.Add(ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", $"Opuntia_land{i + 1}.wav"), "Sfx_Opuntia_Land", SoundType.Effect, Color.white, 0f /*0.13f*/));
+                assetMan.Add($"Opuntia/Bounceland{i + 1}", land.Last());
+            }
+            OpuntiaController.landSnds = land.ToArray();
             assetMan.Add<SoundObject[]>("LoseLastChanceSnds", [
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "CHANCE_no.wav"), "Sfx_Lose_Buzz", SoundType.Effect, Color.green),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "CHANCE_steamexplode.wav"), "Sfx_Lose_Buzz", SoundType.Effect, Color.green),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "CHANCE_what.wav"), "Sfx_Lose_Buzz", SoundType.Effect, Color.green)
             ]);
+            assetMan.AddRange<Texture2D>([
+                AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpikes.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpores.png")
+                ],
+                [
+                    "Opuntia/SpikeTex",
+                    "Opuntia/SporeTex"
+                    ]);
 
             yield return "Trying to get BBCR Data";
             string path = Path.Combine(Directory.GetParent(Application.persistentDataPath).ToString(), "Baldi's Basics Classic Remastered", "PlayerFile_!UnassignedFile.sav");
@@ -716,6 +737,104 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetSprites(assetMan.Get<Sprite>("Items/MagicalStudentWand_Small"), assetMan.Get<Sprite>("Items/MagicalStudentWand_Large"))
                 .SetMeta(ItemFlags.MultipleUse | ItemFlags.CreatesEntity | ItemFlags.Persists | ItemFlags.Unobtainable, ["CharacterItemImportant", "recchars_gifter_blacklist"])
                 .Build());
+
+            OpuntiaController.spikeBurstSnd = assetMan.Get<SoundObject>("Opuntia/SpikeBurst");
+            OpuntiaController.bloomSnd = assetMan.Get<SoundObject>("Opuntia/BloomEffect");
+            OpuntiaController.bounceSnd = assetMan.Get<SoundObject>("Opuntia/Bounce");
+
+            GameObject rendererObj = new GameObject("SpikeBurst");
+            rendererObj.transform.SetParent(MTM101BaldiDevAPI.prefabTransform, false);
+            ParticleSystem particle = rendererObj.AddComponent<ParticleSystem>();
+            var main = particle.main;
+            main.duration = 1f;
+            main.maxParticles = 5;
+            main.startLifetime = 0.3f;
+            main.startSpeed = 10f;
+            main.startSize = 0.15f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Local;
+            main.useUnscaledTime = false;
+            main.playOnAwake = false;
+            main.startColor = Color.white;
+            main.simulationSpeed = 5f;
+            main.loop = false;
+            main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Transform;
+            main.cullingMode = ParticleSystemCullingMode.Automatic;
+            main.ringBufferMode = ParticleSystemRingBufferMode.Disabled;
+            main.startRotation3D = true;
+            main.startRotationY = 90f;
+
+            var emission = particle.emission;
+            emission.rateOverTime = 100f;
+
+            var shape = particle.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.arcMode = ParticleSystemShapeMultiModeValue.Loop;
+            shape.arcSpread = 0f;
+            shape.arcSpeed = 1f;
+            shape.radius = 1f;
+            shape.radiusThickness = 1f;
+            shape.radiusSpread = 1f;
+            shape.scale = Vector3.right + Vector3.up;
+            shape.rotation = Vector3.right * 90f;
+
+            var render = particle.gameObject.GetComponent<ParticleSystemRenderer>();
+            render.renderMode = ParticleSystemRenderMode.Billboard;
+            var particlemat = Instantiate(Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "DustTest"));
+            particlemat.name = "CactiSpikes";
+            particlemat.SetMainTexture(assetMan.Get<Texture2D>("Opuntia/SpikeTex"));
+            render.SetMaterial(particlemat);
+            render.normalDirection = 1f;
+            render.sortMode = ParticleSystemSortMode.Distance;
+            render.alignment = ParticleSystemRenderSpace.View;
+            render.minParticleSize = 0f;
+            render.maxParticleSize = 0.5f;
+            render.SetActiveVertexStreams([ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.Center]);
+            OpuntiaController.spikeBurstPre = particle;
+
+            rendererObj = new GameObject("BloomParticles");
+            rendererObj.transform.SetParent(MTM101BaldiDevAPI.prefabTransform, false);
+            particle = rendererObj.AddComponent<ParticleSystem>();
+            main = particle.main;
+            main.duration = 5f;
+            main.maxParticles = 4;
+            main.startLifetime = 3f;
+            main.startSpeed = 0.1f;
+            main.startSize = 0.5f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Local;
+            main.useUnscaledTime = false;
+            main.playOnAwake = false;
+            main.simulationSpeed = 1f;
+            main.loop = true;
+            main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Transform;
+            main.cullingMode = ParticleSystemCullingMode.Automatic;
+            main.ringBufferMode = ParticleSystemRingBufferMode.Disabled;
+            main.gravityModifier = 0.15f;
+
+            emission = particle.emission;
+            emission.rateOverTime = .5f;
+
+            shape = particle.shape;
+            shape.shapeType = ParticleSystemShapeType.BoxEdge;
+            shape.position = Vector3.up * 0.5f;
+            shape.scale = new Vector3(0.5f, 0.1f, 0.5f);
+
+            render = particle.gameObject.GetComponent<ParticleSystemRenderer>();
+            render.renderMode = ParticleSystemRenderMode.Billboard;
+            particlemat = Instantiate(Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "DustTest"));
+            particlemat.name = "CactiSpores";
+            particlemat.SetMainTexture(assetMan.Get<Texture2D>("Opuntia/SporeTex"));
+            render.SetMaterial(particlemat);
+            render.normalDirection = 1f;
+            render.sortMode = ParticleSystemSortMode.None;
+            render.alignment = ParticleSystemRenderSpace.View;
+            render.minParticleSize = 0f;
+            render.maxParticleSize = 0.5f;
+            render.SetActiveVertexStreams([ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.Center]);
+            OpuntiaController.bloomingPre = particle;
+
+
             yield return "Adding new characters";
             new PlayableCharacterBuilder<PlayableRandomizer>(Info)
                 .SetNameAndDesc("Random Playable", "Desc_RandomPlayable")
@@ -750,6 +869,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/Partygoer"))
                 .SetStats(s: 6, w: 19f, r: 26f, sm: 90f, sr: 15f)
                 .SetStartingItems(assetMan.Get<ItemObject>("PresentUnwrapped"))
+                .SetTags("logical")
                 .Build();
             var bullyman = new PlayableCharacterBuilder<PlayableCharacterComponent>(Info, false)
                 .SetNameAndDesc("The Troublemaker", "Desc_Troublemaker") // SCRAPPED IDEA: Schemes of Naught\nIncreases the detention timer, allows the player to get past through Its a Bully with no items at all, and BSODA duration is increased.
@@ -765,6 +885,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/Thinker"))
                 .SetStats(s: 3, w: 25f, r: 25f, sm: 0f, maxslots: 6)
                 .SetFlags(PlayableFlags.None)
+                .SetTags("logical")
                 .Build();
             ThinkerAbility.musicManPre = Resources.FindObjectsOfTypeAll<CoreGameManager>().Last(x => x.GetInstanceID() >= 0).musicMan;
             var backpacker = new PlayableCharacterBuilder<BackpackerBackpack>(Info, false)
@@ -802,6 +923,13 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/MagicalStudent"))
                 .SetStats(s: 4, w: 16, r: 16, sm: 0f, maxslots: 5)
                 .SetStartingItems(assetMan.Get<ItemObject>("MagicalWandTimesCharacter"))
+                .SetTags("crossover")
+                .Build();
+            var plantgal = new PlayableCharacterBuilder<OpuntiaController>(Info, true)
+                .SetNameAndDesc("The Opuntia", "Desc_Opuntia")
+                .SetPortrait(assetMan.Get<Sprite>("Portrait/Placeholder"))
+                .SetStats(s: 4, sd: 15f)
+                .SetTags("plant")
                 .Build();
             extraSave = new(_default);
             yield return "Creating select screen";
@@ -1100,6 +1228,13 @@ There will be improvements and additions once new updates come out, but some cha
         /// <param name="me">The player themself</param>
         /// <returns>The component that contains playable variables</returns>
         public static PlrPlayableCharacterVars GetPlayable(this PlayerManager me) => PlrPlayableCharacterVars.PlayerPlayables[me.playerNumber];
+
+        internal static IEnumerator DelayMethod(this EnvironmentController me, Delegate method, float delay, params object[] parameters)
+        {
+            yield return new WaitForSecondsGlobalNPCTimescale(me, delay);
+            method.DynamicInvoke(parameters);
+            yield break;
+        }
     }
 
     /// <summary>

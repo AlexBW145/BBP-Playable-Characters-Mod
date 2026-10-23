@@ -1,6 +1,9 @@
 ﻿using HarmonyLib;
 using MTM101BaldAPI;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace BBP_Playables.Core;
@@ -8,6 +11,9 @@ namespace BBP_Playables.Core;
 [RequireComponent(typeof(PlayerManager), typeof(ItemManager), typeof(PlayerMovement))]
 public class PlayableCharacterComponent : MonoBehaviour
 {
+    private static FieldInfo
+        _iEntityTrigger = AccessTools.DeclaredField(typeof(Entity), "iEntityTrigger");
+
     protected PlayerManager pm;
     /// <summary>
     /// This function gets called after initialization
@@ -18,7 +24,14 @@ public class PlayableCharacterComponent : MonoBehaviour
     /// <summary>
     /// This function gets called within the player manager initialization
     /// </summary>
-    public virtual void Initialize() { pm = gameObject.GetComponent<PlayerManager>(); }
+    public virtual void Initialize() { pm = gameObject.GetComponent<PlayerManager>();
+        if (this is IEntityTrigger) // Bugfix with Opuntia's spike burst passive ability.
+        {
+            List<IEntityTrigger> triggers = ((IEntityTrigger[])_iEntityTrigger.GetValue(pm.plm.Entity)).ToList();
+            triggers.Add((IEntityTrigger)this);
+            _iEntityTrigger.SetValue(pm.plm.Entity, triggers.ToArray());
+        }
+    }
     /// <summary>
     /// This function gets called after the game has begun
     /// </summary>
