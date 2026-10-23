@@ -850,6 +850,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetNameAndDesc("The Predicted Fanon", "Desc_Predicted")
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/Fanon"))
                 .SetStats(s: 3, w: 10f, r: 16, maxslots: 5)
+                .SetTags("specialguest")
                 .Build();
             var predicted2 = new PlayableCharacterBuilder<PlayableCharacterComponent>(Info, Chainloader.PluginInfos.ContainsKey("pixelguy.pixelmodding.baldiplus.bbextracontent"))
                 .SetNameAndDesc("The Predicted Fanon [Times]", "Desc_PredictedBBT")
@@ -923,7 +924,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/MagicalStudent"))
                 .SetStats(s: 4, w: 16, r: 16, sm: 0f, maxslots: 5)
                 .SetStartingItems(assetMan.Get<ItemObject>("MagicalWandTimesCharacter"))
-                .SetTags("crossover")
+                .SetTags("specialguest")
                 .Build();
             var plantgal = new PlayableCharacterBuilder<OpuntiaController>(Info, true)
                 .SetNameAndDesc("The Opuntia", "Desc_Opuntia")
