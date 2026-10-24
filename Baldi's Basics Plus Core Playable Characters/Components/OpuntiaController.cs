@@ -19,7 +19,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
         ignoreAirborne = true,
         frictionForce = true,
     };
-    private ValueModifier bloomMod = new ValueModifier(3f, 0f);
+    private ValueModifier bloomMod = new ValueModifier(1.5f, 0f);
     private Vector2 _absoluteVector, _deltaVector;
     private Vector3 _moveX, _moveZ, bounceVector;
     private bool blooming, bounceBack;
