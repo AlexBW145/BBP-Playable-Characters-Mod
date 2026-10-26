@@ -29,9 +29,14 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
     private float minimumPhotosynthLevel = 0.75f, photosynthLevelPower = 0.5f, bounceElasped = 0f;
     private const float InitialPhotosynthTime = 99f;
     private ParticleSystem spikeBurst, bloomParticles;
+    internal static PropagatedAudioManager audManPre;
+    private AudioManager audMan;
+
     public override void Initialize()
     {
         base.Initialize();
+        gameObject.SetActive(false);
+        audMan = Instantiate(audManPre, transform, false);
         pm.plm.am.moveMods.Add(moveMod);
     }
     public override void SpoopBegin(BaseGameManager manager) => spoopMode = true;
@@ -68,7 +73,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
         _OverriddenHeight = AccessTools.PropertyGetter(typeof(Entity), "OverriddenHeight"),
         _OverriddenHeightWithScaleFactor = AccessTools.PropertyGetter(typeof(Entity), "OverriddenHeightWithScaleFactor");
 
-    private bool IsGrounded => pm.plm.Entity.Flipped ? pm.cameraBase.transform.localPosition.y >= GetScaledPos(0f) : pm.cameraBase.transform.localPosition.y <= GetScaledPos(0f);
+    private bool IsGrounded => pm.plm.Entity.Flipped ? pm.cameraBase.transform.localPosition.y >= GetScaledPosResized(0f) : pm.cameraBase.transform.localPosition.y <= GetScaledPosResized(0f);
     private float GetScaledPos(float y)
     {
         float
@@ -86,6 +91,29 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
         else
             return y - physicalHeight + OverriddenHeight;
     }
+    private float GetScaledPosResized(float y) // Stupid component is not great with resized player.
+    {
+        y = GetScaledPos(y);
+        if (pm.transform.localScale != Vector3.one)
+            return GetResizedValue(y);
+        return y;
+    }
+    private float GetResizedValue(float y)
+    {
+        float scale = pm.transform.localScale.y, result = 0f;
+        if (scale < 1f)
+            result = (0f - (5f / (scale * 2f)));
+        else if (scale > 1f)
+            result = (5f / (scale * 2f));
+        if (pm.plm.Entity.Flipped)
+        {
+            if (scale < 1f)
+                return y += (result + 10f);
+            else if (scale > 1f)
+                return y += (0f - result);
+        }
+        return y += result;
+    }
     private void JumpCam(float speed)
     {
         float jumpy = pm.plm.walkSpeed * 0.01f;  //0.5f; //- ((bounceElasped / 2.5f) * 1.5f);
@@ -101,14 +129,14 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
         //bounceElasped = Mathf.MoveTowards(bounceElasped, bounceBack ? 0f : 2.5f, 5.55f * (pm.PlayerTimeScale * Time.deltaTime));
         bounceVector = cam.transform.localPosition;
         bounceVector.y += (pm.plm.Entity.Flipped ? -1f : 1f) * bounceElasped * (2f * (pm.PlayerTimeScale * Time.deltaTime));
-        if (!bounceBack && (pm.plm.Entity.Flipped ? bounceVector.y < GetScaledPos(0f) : bounceVector.y > GetScaledPos(0f)))
+        if (!bounceBack && (pm.plm.Entity.Flipped ? bounceVector.y < GetScaledPosResized(0f) : bounceVector.y > GetScaledPosResized(0f)))
         {
             if (IsGrounded)
             {
                 moveMod.movementAddend = (_moveX + _moveZ).normalized * speed;
-                CoreGameManager.Instance.audMan.PlaySingle(bounceSnd);
+                audMan.PlaySingle(bounceSnd);
             }
-            if (pm.plm.Entity.Flipped ? bounceVector.y <= GetScaledPos(-0.5f) : bounceVector.y >= GetScaledPos(0.5f))
+            if (pm.plm.Entity.Flipped ? bounceVector.y <= GetScaledPosResized(-0.5f) : bounceVector.y >= GetScaledPosResized(0.5f))
                 bounceBack = true;
         }
         else if (bounceBack && IsGrounded)
@@ -116,8 +144,8 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
             moveMod.movementAddend = Vector3.zero;
             bounceBack = false;
             bounceElasped = 0f;
-            bounceVector.y = GetScaledPos(0f);
-            CoreGameManager.Instance.audMan.PlayRandomAudio(landSnds);
+            bounceVector.y = GetScaledPosResized(0f);
+            audMan.PlayRandomAudio(landSnds);
         }
         cam.transform.localPosition = bounceVector;
     }
@@ -149,7 +177,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
                 bloomParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
             photosynthesis = InitialPhotosynthTime;
-            CoreGameManager.Instance.audMan.PlaySingle(bloomSnd);
+            audMan.PlaySingle(bloomSnd);
         }
     }
 
@@ -191,7 +219,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
             npcentity.AddForce(new Force((npcentity.transform.position - transform.position).normalized, 5f, -5f));
         }
         spikeBurst.Play();
-        CoreGameManager.Instance.audMan.PlaySingle(spikeBurstSnd);
+        audMan.PlaySingle(spikeBurstSnd);
         pokey = UnityEngine.Random.Range(60f, 90f);
     }
 

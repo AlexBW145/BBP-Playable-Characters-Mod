@@ -15,6 +15,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using TMPro;
 using UnityCipher;
 using UnityEngine;
@@ -52,6 +53,9 @@ namespace BBP_Playables.Core
         internal Tuple<PlayableCharacter> extraSave;
 
         public static ManualLogSource Log = new ManualLogSource("Playable Characters Mod Log");
+        internal static readonly FieldInfo
+                disableSubtitles = AccessTools.DeclaredField(typeof(AudioManager), "disableSubtitles"),
+                _pitchscaleType = AccessTools.DeclaredField(typeof(PropagatedAudioManager), "pitchTimeScaleType");
 
         // TODO:
         /*
@@ -685,6 +689,14 @@ There will be improvements and additions once new updates come out, but some cha
             //testInvention.GetComponent<TestInvention>().render.material = Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "Lit_SpriteStandard_Billboard");
             testInvention.GetComponent<TestInvention>().render.transform.localPosition = Vector3.down * 0.5f;
             testInvention.GetComponent<TestInvention>().insertTape = Resources.FindObjectsOfTypeAll<SoundObject>().Last(x => x.name == "TapeInsert");
+            testInvention.GetComponent<TestInvention>().audMan = gameObject.AddComponent<AudioManager>();
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice = gameObject.AddComponent<AudioSource>();
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice.playOnAwake = false;
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice.dopplerLevel = 0f;
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice.spatialBlend = 1f;
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice.rolloffMode = AudioRolloffMode.Linear;
+            testInvention.GetComponent<TestInvention>().closedSpr = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerClosed");
+            testInvention.GetComponent<TestInvention>().playSpr = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
             GameObject fakestudentInvent = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             fakestudentInvent.GetComponent<SphereCollider>().isTrigger = true;
             fakestudentInvent.GetComponent<SphereCollider>().radius = 2f;
@@ -715,6 +727,20 @@ There will be improvements and additions once new updates come out, but some cha
             bonusqGen.GetComponent<MathMachineRegen>().render = bonusqGen.GetComponentInChildren<SpriteRenderer>();
             bonusqGen.GetComponent<MathMachineRegen>().render.sprite = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().render.transform.localPosition = Vector3.down * 0.5f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan = bonusqGen.AddComponent<PropagatedAudioManager>();
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice = gameObject.AddComponent<AudioSource>();
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.spatialBlend = 1f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.playOnAwake = false;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.dopplerLevel = 0f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.rolloffMode = AudioRolloffMode.Linear;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.maxDistance = 250f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.pitchModifier = 1.5f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.volumeModifier = 4f;
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.positional = true;
+            disableSubtitles.SetValue(bonusqGen.GetComponent<MathMachineRegen>().audMan, true);
+            bonusqGen.GetComponent<MathMachineRegen>().activeSpr = assetMan.Get<Sprite>("Inventions/BonusGenActive");
+            bonusqGen.GetComponent<MathMachineRegen>().inactiveSpr = assetMan.Get<Sprite>("Inventions/BonusGen");
+            bonusqGen.GetComponent<MathMachineRegen>().buzzSnd = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "Elv_Buzz");
             #endregion INVENTIONS
             GameObject magic = Instantiate(ItemMetaStorage.Instance.FindByEnum(Items.Bsoda).value.item.gameObject, MTM101BaldiDevAPI.prefabTransform);
             magic.name = "MagicObjectPlayer";
@@ -833,6 +859,17 @@ There will be improvements and additions once new updates come out, but some cha
             render.maxParticleSize = 0.5f;
             render.SetActiveVertexStreams([ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.Center]);
             OpuntiaController.bloomingPre = particle;
+
+            rendererObj = new GameObject("OputinaAudMan");
+            rendererObj.transform.SetParent(MTM101BaldiDevAPI.prefabTransform, false);
+            OpuntiaController.audManPre = rendererObj.AddComponent<PropagatedAudioManager>();
+            OpuntiaController.audManPre.audioDevice = rendererObj.AddComponent<AudioSource>();
+            OpuntiaController.audManPre.audioDevice.spatialBlend = 1f;
+            OpuntiaController.audManPre.audioDevice.playOnAwake = false;
+            OpuntiaController.audManPre.audioDevice.dopplerLevel = 0.5f;
+            OpuntiaController.audManPre.audioDevice.rolloffMode = AudioRolloffMode.Linear;
+            disableSubtitles.SetValue(OpuntiaController.audManPre, true);
+            _pitchscaleType.SetValue(OpuntiaController.audManPre, TimeScaleType.Player);
 
 
             yield return "Adding new characters";

@@ -1,33 +1,26 @@
-﻿using HarmonyLib;
-using MTM101BaldAPI;
+﻿using MTM101BaldAPI;
 using MTM101BaldAPI.Registers;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using UnityEngine;
 #if !DEMO
 namespace BBP_Playables.Core
 {
     public class TestInvention : TinkerneerObject, IItemAcceptor
     {
-        private AudioManager audMan;
+        [SerializeField] internal AudioManager audMan;
         private DijkstraMap dijkstraMap;
         private List<NavigationState_WanderFleeOverride> fleeStates = new List<NavigationState_WanderFleeOverride>();
         private EnvironmentController ec;
         [SerializeField] internal SpriteRenderer render;
         private bool playing;
-        [SerializeField] internal SoundObject insertTape;
+        [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing");
         private PlayerManager whoInvented;
+        [SerializeField] internal Sprite playSpr, closedSpr;
         public override void Create(ItemManager itm)
         {
             whoInvented = itm.pm;
-            audMan = gameObject.AddComponent<AudioManager>();
-            audMan.audioDevice = gameObject.AddComponent<AudioSource>();
-            audMan.audioDevice.playOnAwake = false;
-            audMan.audioDevice.dopplerLevel = 0f;
-            audMan.audioDevice.spatialBlend = 1f;
-            audMan.audioDevice.rolloffMode = AudioRolloffMode.Linear;
             ec = itm.pm.ec;
             dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, transform);
             InsertItem(itm.pm, ec);
@@ -36,9 +29,9 @@ namespace BBP_Playables.Core
         public void InsertItem(PlayerManager player, EnvironmentController ec)
         {
             playing = true;
-            render.sprite = PlayableCharsPlugin.assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerClosed");
+            render.sprite = playSpr;
             ec.MakeSilent(30f);
-            audMan.PlaySingle(Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing"));
+            audMan.PlaySingle(playTape);
             StartCoroutine(Cooldown());
             dijkstraMap.QueueUpdate();
             dijkstraMap.Activate();
@@ -78,7 +71,7 @@ namespace BBP_Playables.Core
             dijkstraMap.Deactivate();
             fleeStates.Clear();
             playing = false;
-            render.sprite = PlayableCharsPlugin.assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
+            render.sprite = closedSpr;
             if (whoInvented.GetPlayable().GetCurrentPlayable().name.ToLower().Replace(" ", "") != "thetinkerneer")
                 Destroy(gameObject);
         }
@@ -169,10 +162,10 @@ namespace BBP_Playables.Core
 
     public class MathMachineRegen : TinkerneerObject
     {
-        private static FieldInfo disableSubtitles = AccessTools.DeclaredField(typeof(AudioManager), "disableSubtitles");
         private EnvironmentController ec;
         public SpriteRenderer render;
-        private AudioManager audMan;
+        [SerializeField] internal AudioManager audMan;
+        [SerializeField] internal SoundObject buzzSnd;
         private float[] times = [
             50f,
             140f,
@@ -180,23 +173,13 @@ namespace BBP_Playables.Core
             320f
         ];
         private int amountTimes;
+        [SerializeField] internal Sprite activeSpr, inactiveSpr;
 
         public override bool AppropriateLocation(Cell cell) => base.AppropriateLocation(cell) && cell.room.category == RoomCategory.Class;
 
         public override void Create(ItemManager itm)
         {
             ec = itm.pm.ec;
-            audMan = gameObject.AddComponent<PropagatedAudioManager>();
-            audMan.audioDevice = gameObject.AddComponent<AudioSource>();
-            audMan.audioDevice.spatialBlend = 1f;
-            audMan.audioDevice.playOnAwake = false;
-            audMan.audioDevice.dopplerLevel = 0f;
-            audMan.audioDevice.rolloffMode = AudioRolloffMode.Linear;
-            audMan.audioDevice.maxDistance = 250f;
-            audMan.pitchModifier = 1.5f;
-            audMan.volumeModifier = 4f;
-            audMan.positional = true;
-            disableSubtitles.SetValue(audMan, true);
 
             StartCoroutine(Sensor());
         }
@@ -215,14 +198,14 @@ namespace BBP_Playables.Core
             ec.GetBaldi()?.Hear(null, transform.position, 78, true);
             ec.activities.Find(x => x.room == room).Corrupt(false);
             ec.activities.Find(x => x.room == room).SetBonusMode(true);
-            render.sprite = PlayableCharsPlugin.assetMan.Get<Sprite>("Inventions/BonusGenActive");
-            audMan.QueueAudio(Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "Elv_Buzz"), true);
+            render.sprite = activeSpr;
+            audMan.QueueAudio(buzzSnd, true);
             audMan.SetLoop(true);
             amountTimes++;
             if (amountTimes > times.Length - 1) amountTimes = times.Length - 1;
             while (!ec.activities.Find(x => x.room == room).IsCompleted)
                 yield return null;
-            render.sprite = PlayableCharsPlugin.assetMan.Get<Sprite>("Inventions/BonusGen");
+            render.sprite = inactiveSpr;
             audMan.FlushQueue(true);
             StartCoroutine(Sensor());
             yield break;
