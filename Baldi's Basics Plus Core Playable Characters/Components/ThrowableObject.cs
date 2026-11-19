@@ -15,6 +15,8 @@ namespace BBP_Playables.Core
 
         public void ClickableUnsighted(int player) { }
 
+        public void ClickableInSight(int player) { }
+
         public void Clicked(int player)
         {
             if (!ready || held ||

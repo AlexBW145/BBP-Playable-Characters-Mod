@@ -15,9 +15,10 @@ namespace BBP_Playables.Core
         private EnvironmentController ec;
         [SerializeField] internal SpriteRenderer render;
         private bool playing;
-        [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing");
+        [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing" && x.IsPrefab());
         private PlayerManager whoInvented;
         [SerializeField] internal Sprite playSpr, closedSpr;
+        [SerializeField] private float time = 30f;
         public override void Create(ItemManager itm)
         {
             whoInvented = itm.pm;
@@ -30,9 +31,9 @@ namespace BBP_Playables.Core
         {
             playing = true;
             render.sprite = playSpr;
-            ec.MakeSilent(30f);
-            audMan.PlaySingle(playTape);
-            StartCoroutine(Cooldown());
+            audMan.QueueAudio(playTape, true);
+            audMan.SetLoop(true);
+            StartCoroutine(Cooldown(time));
             dijkstraMap.QueueUpdate();
             dijkstraMap.Activate();
 
@@ -47,14 +48,15 @@ namespace BBP_Playables.Core
             return (item == Items.Quarter || item == Items.Tape) && !playing;
         }
 
-        private IEnumerator Cooldown()
+        private IEnumerator Cooldown(float time)
         {
+            ec.MakeSilent(true);
             while (dijkstraMap.PendingUpdate)
                 yield return null;
 
             foreach (NPC npc in ec.Npcs)
             {
-                if (npc != null && npc.Character != Character.Null && npc.Navigator.enabled)
+                if (npc.Navigator.enabled)
                 {
                     NavigationState_WanderFleeOverride navigationState_WanderFleeOverride = new NavigationState_WanderFleeOverride(npc, 31, dijkstraMap);
                     fleeStates.Add(navigationState_WanderFleeOverride);
@@ -62,14 +64,19 @@ namespace BBP_Playables.Core
                 }
             }
 
-            while (audMan.QueuedAudioIsPlaying)
+            while (time > 0f)
+            {
+                time -= Time.deltaTime * ec.EnvironmentTimeScale;
                 yield return null;
+            }
 
             foreach (NavigationState_WanderFleeOverride fleeState in fleeStates)
-                fleeState.End();
+                if (fleeState != null && fleeState.npc != null)
+                    fleeState.End();
 
             dijkstraMap.Deactivate();
             fleeStates.Clear();
+            ec.MakeSilent(false);
             playing = false;
             render.sprite = closedSpr;
             if (whoInvented.GetPlayable().GetCurrentPlayable().name.ToLower().Replace(" ", "") != "thetinkerneer")
