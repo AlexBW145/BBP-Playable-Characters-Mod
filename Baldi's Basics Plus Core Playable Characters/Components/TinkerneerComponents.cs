@@ -173,7 +173,7 @@ namespace BBP_Playables.Core
         public SpriteRenderer render;
         [SerializeField] internal AudioManager audMan;
         [SerializeField] internal SoundObject buzzSnd;
-        private float[] times = [
+        [SerializeField] private float[] times = [
             50f,
             140f,
             230f,

@@ -25,7 +25,7 @@ using UnityEngine.UI;
 namespace BBP_Playables.Core
 {
     [BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
-    [BepInDependency("mtm101.rulerp.bbplus.baldidevapi", "10.0.0")]
+    [BepInDependency("mtm101.rulerp.bbplus.baldidevapi", "11.0.0.0")]
     [BepInDependency("mtm101.rulerp.baldiplus.criminalpackroot", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudio", BepInDependency.DependencyFlags.SoftDependency)]
@@ -81,7 +81,7 @@ There will be improvements and additions once new updates come out, but some cha
             LoadingEvents.RegisterOnAssetsLoaded(Info, PreLoad(), LoadingEventOrder.Pre);
             LoadingEvents.RegisterOnAssetsLoaded(Info, ExtraLoad(), LoadingEventOrder.Post);
             ModdedSaveGame.AddSaveHandler(gameSave);
-/*#if DEBUG
+#if false
             assetMan.AddRange<string>([
                 AssetLoader.MidiFromMod("mus_charSel", this, "mus_charSel.mid"),
                 AssetLoader.MidiFromMod("mus_charSelINF", this, "mus_charSelINF.mid")
@@ -90,7 +90,7 @@ There will be improvements and additions once new updates come out, but some cha
                 "charSel",
                 "charSelINF"
             ]);
-#endif*/
+#endif
 }
 
         private IEnumerator ExtraLoad()
@@ -133,6 +133,9 @@ There will be improvements and additions once new updates come out, but some cha
                     { "StickerDescription_TestSubjectPenalty", "As time says, this makes the incorrect answer penalty be less punishing..." },
                     { "StickerTitle_TestSubjectTimeBender", "Time Bender" },
                     { "StickerDescription_TestSubjectTimeBender", "The Test Subject has learnt how to control time and space\n\nwhere time flows depend on the\namount of people are in the same room as The Test Subject\n\nand the amount of people that are lookingat The Test Subject." },
+
+                    { "StickerTitle_OpuntiaPhotosynthesisBoost", "Solar Storage" },
+                    { "StickerDescription_OpuntiaPhotosynthesisBoost", "Opuntia's bloom now lasts longer\nat the cost of longer photosynthesis" },
                 };
             });
 
@@ -150,6 +153,7 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MenuSelect", "Tinkerneer.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MenuSelect", "Speedrunner.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MenuSelect", "Magical.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MenuSelect", "Opuntia.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MenuSelect", "Random.png"),
 
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "BackpackerBackpack_Large.png"),
@@ -179,6 +183,7 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "TestSubjectTimeBender.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "ThinkerFastThinking.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "ThinkerSmarterSolve.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "OpuntiaPhotosynthesisBoost.png"),
             ],
             [
                 "Portrait/Placeholder",
@@ -196,6 +201,7 @@ There will be improvements and additions once new updates come out, but some cha
                 "Portrait/Speedrunner",
                 //
                 "Portrait/MagicalStudent", // Character by Enkoded
+                "Portrait/Opuntia", // By https://gamebanana.com/members/3165945 (again)
                 "Portrait/Random",
 
                 "Items/BackpackerBackpack_Large",
@@ -224,7 +230,8 @@ There will be improvements and additions once new updates come out, but some cha
                 "Stickers/Destabilizer",
                 "Stickers/TimeBender",
                 "Stickers/FasterThinking",
-                "Stickers/SmarterCogs"
+                "Stickers/SmarterCogs",
+                "Stickers/SolarStorage"
             ]);
             var mgssubtitle = new Color(0f, 0.33203125f, 0.99609375f);
             assetMan.AddRange<SoundObject>([
@@ -963,9 +970,9 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetStartingItems(assetMan.Get<ItemObject>("MagicalWandTimesCharacter"))
                 .SetTags("specialguest")
                 .Build();
-            var plantgal = new PlayableCharacterBuilder<OpuntiaController>(Info, true)
+            var plantgal = new PlayableCharacterBuilder<OpuntiaController>(Info, false)
                 .SetNameAndDesc("The Opuntia", "Desc_Opuntia")
-                .SetPortrait(assetMan.Get<Sprite>("Portrait/Placeholder"))
+                .SetPortrait(assetMan.Get<Sprite>("Portrait/Opuntia"))
                 .SetStats(s: 4, sd: 15f)
                 .SetTags("plant")
                 .Build();
@@ -1030,15 +1037,23 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetSprite(assetMan.Get<Sprite>("Stickers/FasterThinking"))
                 .Build();
             smarterCogs.playableCharacter = fasterThinking.playableCharacter = thinker;
+            var solarstorage = new StickerBuilder<PlayableCharacterStickerData>(Info)
+                .SetEnum("OpuntiaPhotosynthesisBoost")
+                .SetDuplicateOddsMultiplier(0.1f)
+                .SetSprite(assetMan.Get<Sprite>("Stickers/SolarStorage"))
+                .Build();
+            solarstorage.playableCharacter = plantgal;
             assetMan.AddRange([
                 buggedOut, throwDecrease,
                 destabilizer, timebender,
-                smarterCogs, fasterThinking
+                smarterCogs, fasterThinking,
+                solarstorage,
 
                 ], [
                     "buggedout", "throw--",
                     "Destabilizer", "TimeBender",
-                    "SmarterCogs", "FasterThinking"
+                    "SmarterCogs", "FasterThinking",
+                    "SolarStorage",
                     ]);
 
             yield return "Doing the rest of contents";
@@ -1083,7 +1098,8 @@ There will be improvements and additions once new updates come out, but some cha
                         new(throwDecrease.sticker, 90),
                         new(destabilizer.sticker, 50),
                         new(smarterCogs.sticker, 130),
-                        new(fasterThinking.sticker, 130)
+                        new(fasterThinking.sticker, 130),
+                        new(solarstorage.sticker, 100),
                         ]);
                     if (ld.levelNo != 0 && (ld.levelNo % 2) == 0)
                         ld.potentialStickers = ld.potentialStickers.AddToArray(new(timebender.sticker, 1));
@@ -1130,6 +1146,7 @@ There will be improvements and additions once new updates come out, but some cha
                     filedata.testsubject = thetestjr.unlocked;
                     filedata.speedrunner = shitass.unlocked;
                     filedata.magical = magical.unlocked;
+                    filedata.opuntia = plantgal.unlocked;
                     if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.playablecharacters.modded"))
                     {
                         if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.bcarnellchars"))
@@ -1588,6 +1605,7 @@ There will be improvements and additions once new updates come out, but some cha
         public bool tinkerneer;
         public bool testsubject;
         public bool speedrunner;
+        public bool opuntia;
 
         [Header("Modded")]
         public bool protagonist;

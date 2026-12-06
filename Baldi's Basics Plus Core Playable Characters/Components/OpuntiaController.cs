@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using MTM101BaldAPI;
 using MTM101BaldAPI.Components;
 using MTM101BaldAPI.PlusExtensions;
 using System.Linq;
@@ -28,9 +29,13 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
     private float pokey = 30f, photosynthesis = InitialPhotosynthTime;
     private float minimumPhotosynthLevel = 0.75f, photosynthLevelPower = 0.5f, bounceElasped = 0f;
     private const float InitialPhotosynthTime = 99f;
+    private float InitialPhotosynthTimeWithSticker => InitialPhotosynthTime + (InitialPhotosynthTime * StickerManager.Instance.StickerValue(storage));
     private ParticleSystem spikeBurst, bloomParticles;
     internal static PropagatedAudioManager audManPre;
     private AudioManager audMan;
+
+    private readonly Sticker
+        storage = EnumExtensions.GetFromExtendedName<Sticker>("OpuntiaPhotosynthesisBoost");
 
     public override void Initialize()
     {
@@ -42,6 +47,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
     public override void SpoopBegin(BaseGameManager manager) => spoopMode = true;
     protected override void Start()
     {
+        photosynthesis = InitialPhotosynthTimeWithSticker;
         base.Start();
         spikeBurst = Instantiate(spikeBurstPre, transform, false);
         bloomParticles = Instantiate(bloomingPre, transform, false);
@@ -176,7 +182,7 @@ public class OpuntiaController : PlayableCharacterComponent, IEntityTrigger
                 pm.plm.stamina /= bloomMod.multiplier;
                 bloomParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
-            photosynthesis = InitialPhotosynthTime;
+            photosynthesis = InitialPhotosynthTimeWithSticker;
             audMan.PlaySingle(bloomSnd);
         }
     }
