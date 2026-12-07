@@ -274,11 +274,13 @@ There will be improvements and additions once new updates come out, but some cha
             ]);
             assetMan.AddRange<Texture2D>([
                 AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpikes.png"),
-                AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpores.png")
+                AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpores.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "quest_dirtground.png")
                 ],
                 [
                     "Opuntia/SpikeTex",
-                    "Opuntia/SporeTex"
+                    "Opuntia/SporeTex",
+                    "Quest/Opuntia/DirtPavement"
                     ]);
 
             yield return "Trying to get BBCR Data";
@@ -360,6 +362,64 @@ There will be improvements and additions once new updates come out, but some cha
             unlockedComponent.animatorMan.AddAnimation("SwingOut", new SpriteAnimation(tvsprites, 1f));
             unlockedComponent.animatorMan.AddAnimation("SwingIdle", new SpriteAnimation([tvsprites.First()], 1f));
             assetMan.Add("UnlockedCharacterUI", unlockedComponent);
+
+            var questObj = new GameObject("Opuntia Quest Object");
+            questObj.ConvertToPrefab(true);
+            OpuntiaObject opuntiaQuest = questObj.AddComponent<OpuntiaObject>();
+            opuntiaQuest.coverage = CellCoverage.Down;
+            opuntiaQuest.tileShapeMask = TileShapeMask.Open;
+            opuntiaQuest.animator = opuntiaQuest.gameObject.AddComponent<CustomSpriteRendererAnimator>();
+            opuntiaQuest.animator.LoadAnimations(new()
+            {
+                { "PreIntro", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) },
+                { "ItemUsageIntro", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) },
+                { "ItemUsageLoop", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) }
+            });
+            var opuntiaQuestTrigger = opuntiaQuest.gameObject.AddComponent<CapsuleCollider>();
+            opuntiaQuestTrigger.isTrigger = true;
+            opuntiaQuestTrigger.height = 2f;
+            opuntiaQuestTrigger.radius = 1.25f;
+            opuntiaQuest.gameObject.layer = LayerMask.NameToLayer("Default");
+            SpriteRenderer questSpriteRenderer = new GameObject("SpriteRenderer", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            questSpriteRenderer.transform.SetParent(opuntiaQuest.transform, false);
+            opuntiaQuest.animator.renderer = questSpriteRenderer;
+            questSpriteRenderer.transform.localPosition = Vector3.up * 3.5f;
+            questSpriteRenderer.material = AssetFinder.FindOfTypeWithName<Material>("SpriteStandard_Billboard", true);
+            questSpriteRenderer.gameObject.layer = LayerMask.NameToLayer("Billboard");
+            var acceptable = Instantiate(AssetFinder.FindOfTypeWithName<ITM_Acceptable>("Quarter", true), MTM101BaldiDevAPI.prefabTransform, false);
+            acceptable.gameObject.name = "Opuntia Quest Item";
+            ItemObject questItem = new ItemBuilder(Info)
+                .SetNameAndDescription("Itm_OpuntiaQuestKey", "Desc_OpuntiaQuestKey")
+                .SetSprites(assetMan.Get<Sprite>("Items/Present_Small"), assetMan.Get<Sprite>("Items/Present_Large"))
+                .SetEnum("OpuntiaQuestKey")
+                .SetGeneratorCost(ItemMetaStorage.Instance.FindByEnum(Items.lostItem0).generatorCost)
+                .SetItemComponent(acceptable)
+                .SetShopPrice(0)
+                .SetMeta(ItemFlags.None, ["quest", "clothing"])
+                .Build();
+            acceptable.ReflectionSetVariable("item", questItem.itemType);
+            var playgroundPre = AssetFinder.FindOfTypeWithName<RoomFunctionContainer>("PlaygroundRoomFunction", true);
+            var playgroundQuestEdition = Instantiate(playgroundPre, MTM101BaldiDevAPI.prefabTransform, false);
+            playgroundQuestEdition.gameObject.name = "PlaygroundRoomFunction_OpuntiaQuest";
+            var opuntiaQuestFunction = playgroundQuestEdition.gameObject.AddComponent<OpuntiaRoomFunction>();
+            playgroundQuestEdition.AddFunction(opuntiaQuestFunction);
+            opuntiaQuestFunction.objectPre = opuntiaQuest;
+            opuntiaQuestFunction.questItm = questItem;
+            opuntiaQuest.questItem = questItem.itemType;
+            var pavement = Instantiate(AssetFinder.FindOfTypeWithName<GameObject>("PlaygroundPavement", true), opuntiaQuest.transform, false);
+            var pavementMat = Instantiate(pavement.GetComponentInChildren<MeshRenderer>(true).material);
+            pavementMat.SetMainTexture(assetMan.Get<Texture2D>("Quest/Opuntia/DirtPavement"));
+            pavement.GetComponentInChildren<MeshRenderer>(true).material = pavementMat;
+            pavement.GetComponentInChildren<MeshRenderer>(true).transform.localScale = new(8f, 8f, 1f);
+            var rooms = Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.roomFunctionContainer == playgroundPre && rm.IsPrefab());
+            var questRooms = new List<RoomAsset>();
+            foreach (var room in rooms)
+            {
+                var questRoom = Instantiate(room);
+                ((UnityEngine.Object)questRoom).name = $"{((UnityEngine.Object)room).name}_OpuntiaQuest";
+                questRoom.roomFunctionContainer = playgroundQuestEdition;
+                questRooms.Add(questRoom);
+            }
 
             yield return "Creating specific character stuff";
             CYLN_LOONComponent.prefabs.AddRange([
@@ -1079,6 +1139,7 @@ There will be improvements and additions once new updates come out, but some cha
                         break;
                 }
             });
+            var lvl2 = SceneObjectMetaStorage.Instance.Find(scene => scene.tags.Contains("main") && scene.value.manager is MainGameManager && scene.title == "F2" && scene.number == 1);
             GeneratorManagement.Register(this, GenerationModType.Addend, (name, num, ld) =>
             {
                 ld.shopItems = ld.shopItems.AddToArray(new() { selection = assetMan.Get<ItemObject>("TinkerneerWrench"), weight = 80 });
@@ -1103,6 +1164,15 @@ There will be improvements and additions once new updates come out, but some cha
                         ]);
                     if (ld.levelNo != 0 && (ld.levelNo % 2) == 0)
                         ld.potentialStickers = ld.potentialStickers.AddToArray(new(timebender.sticker, 1));
+                }
+                if (ld == lvl2.value)
+                {
+                    foreach (var room in questRooms)
+                        ld.levelObject.potentialSpecialRooms = ld.levelObject.potentialSpecialRooms.AddToArray(new WeightedRoomAsset()
+                        {
+                            selection = room,
+                            weight = 18,
+                        });
                 }
             });
 #if false
