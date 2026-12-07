@@ -16,7 +16,8 @@ public static class ArcadeAdds
             new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("Destabilizer").sticker, 50),
             new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("TimeBender").sticker, 1),
             new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SmarterCogs").sticker, 130),
-            new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("FasterThinking").sticker, 130)
+            new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("FasterThinking").sticker, 130),
+            new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SolarStorage").sticker, 100)
             ]);
         BaldiArcadePlugin.Instance.AddElement(new PresentItemLevelElement(), 100);
     }

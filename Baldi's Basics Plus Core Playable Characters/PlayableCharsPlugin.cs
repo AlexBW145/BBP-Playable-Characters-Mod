@@ -246,6 +246,8 @@ There will be improvements and additions once new updates come out, but some cha
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_spike.wav"), "Sfx_Opuntia_SpikeBurst", SoundType.Effect, Color.white, 0.25f),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bloom.wav"), "Sfx_Opuntia_Bloom", SoundType.Effect, Color.white, 0.91f),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bounce.wav"), "Sfx_Opuntia_Bounce", SoundType.Effect, Color.white, 0f /*0.63f*/),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Appear.wav"), "Sfx_Opuntia_QuestIntro", SoundType.Effect, Color.white, 0f),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Yay.wav"), "Sfx_Opuntia_QuestYay", SoundType.Voice, Color.white, 0f),
             ],
             [
                 "Music/NewPlayerUnlocked",
@@ -258,7 +260,9 @@ There will be improvements and additions once new updates come out, but some cha
                 "Items/MagicalWandUse",
                 "Opuntia/SpikeBurst",
                 "Opuntia/BloomEffect",
-                "Opuntia/Bounce"
+                "Opuntia/Bounce",
+                "Quest/Opuntia/Intro",
+                "Quest/Opuntia/Yay"
             ]);
             List<SoundObject> land = new List<SoundObject>();
             for (int i = 0; i < 5; i++)
@@ -377,9 +381,21 @@ There will be improvements and additions once new updates come out, but some cha
             });
             var opuntiaQuestTrigger = opuntiaQuest.gameObject.AddComponent<CapsuleCollider>();
             opuntiaQuestTrigger.isTrigger = true;
-            opuntiaQuestTrigger.height = 2f;
-            opuntiaQuestTrigger.radius = 1.25f;
+            opuntiaQuestTrigger.height = 10f;
+            opuntiaQuestTrigger.radius = 2f;
+            opuntiaQuestTrigger.center = Vector3.up * 5f;
             opuntiaQuest.gameObject.layer = LayerMask.NameToLayer("Default");
+            opuntiaQuest.audMan = opuntiaQuest.gameObject.AddComponent<PropagatedAudioManager>();
+            opuntiaQuest.audMan.ReflectionSetVariable("usesVfx", true);
+            disableSubtitles.SetValue(opuntiaQuest.audMan, true);
+            opuntiaQuest.audMan.audioDevice = opuntiaQuest.gameObject.AddComponent<AudioSource>();
+            opuntiaQuest.audMan.audioDevice.spatialBlend = 1f;
+            opuntiaQuest.audMan.audioDevice.dopplerLevel = 0f;
+            opuntiaQuest.audMan.audioDevice.playOnAwake = false;
+            opuntiaQuest.audMan.audioDevice.rolloffMode = AudioRolloffMode.Linear;
+            opuntiaQuest.jumpSnd = assetMan.Get<SoundObject>("Opuntia/Bounce");
+            opuntiaQuest.introSnd = assetMan.Get<SoundObject>("Quest/Opuntia/Intro");
+            opuntiaQuest.yaySnd = assetMan.Get<SoundObject>("Quest/Opuntia/Yay");
             SpriteRenderer questSpriteRenderer = new GameObject("SpriteRenderer", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             questSpriteRenderer.transform.SetParent(opuntiaQuest.transform, false);
             opuntiaQuest.animator.renderer = questSpriteRenderer;
