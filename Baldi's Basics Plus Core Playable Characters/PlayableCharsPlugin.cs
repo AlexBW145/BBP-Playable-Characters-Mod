@@ -1,4 +1,5 @@
-﻿using BepInEx;
+﻿using BBP_Playables.Core.Patches;
+using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -167,6 +168,8 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "PartygoerWrappingBundle_Small.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "MagicWand_Large.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MagicWand_Small.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "HackOMaticButtonIcon_Large.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "Inventions", "HackOMaticButtonIcon_Small.png"),
 
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "InventionPlayerOpen.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "InventionPlayerClosed.png"),
@@ -215,6 +218,8 @@ There will be improvements and additions once new updates come out, but some cha
                 "Items/WrappingBundle_Small",
                 "Items/MagicalStudentWand_Large",
                 "Items/MagicalStudentWand_Small",
+                "Items/HackOMatic_Large",
+                "Items/HackOMatic_Small",
 
                 "Inventions/TapeQuarterPlayerOpen",
                 "Inventions/TapeQuarterPlayerClosed",
@@ -279,12 +284,22 @@ There will be improvements and additions once new updates come out, but some cha
             assetMan.AddRange<Texture2D>([
                 AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpikes.png"),
                 AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpores.png"),
-                AssetLoader.TextureFromMod(this, "Texture2D", "quest_dirtground.png")
+                AssetLoader.TextureFromMod(this, "Texture2D", "quest_dirtground.png"),
+
+                AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticFixture.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticFixture_ColorGuide.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticButtonIcon_Large_ColorGuide.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticButtonIcon_Small_ColorGuide.png")
                 ],
                 [
                     "Opuntia/SpikeTex",
                     "Opuntia/SporeTex",
-                    "Quest/Opuntia/DirtPavement"
+                    "Quest/Opuntia/DirtPavement",
+
+                    "Inventions/HackOMaticFixture",
+                    "Inventions/HackOMaticFixture/ColorGuide",
+                    "Items/HackOMatic_Large/ColorGuide",
+                    "Items/HackOMatic_Small/ColorGuide"
                     ]);
 
             yield return "Trying to get BBCR Data";
@@ -824,6 +839,45 @@ There will be improvements and additions once new updates come out, but some cha
             bonusqGen.GetComponent<MathMachineRegen>().activeSpr = assetMan.Get<Sprite>("Inventions/BonusGenActive");
             bonusqGen.GetComponent<MathMachineRegen>().inactiveSpr = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().buzzSnd = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "Elv_Buzz");
+            GameObject hackomatic = Instantiate(AssetFinder.FindOfTypeWithName<GameButton>("GameButton", true), MTM101BaldiDevAPI.prefabTransform, false).gameObject;
+            DestroyImmediate(hackomatic.GetComponent<GameButton>());
+            DestroyImmediate(hackomatic.GetComponent<BoxCollider>());
+            var meshrend = hackomatic.transform.GetComponentInChildren<MeshRenderer>(true);
+            DestroyImmediate(meshrend.GetComponent<AudioManager>());
+            DestroyImmediate(meshrend.GetComponent<AudioSource>());
+            var hack = Instantiate(meshrend.material);
+            hack.name = "HackOMatic_Uncolored";
+            hack.SetMainTexture(assetMan.Get<Texture2D>("Inventions/HackOMaticFixture"));
+            hack.SetTexture("_ColorGuide", assetMan.Get<Texture2D>("Inventions/HackOMaticFixture/ColorGuide"));
+            meshrend.material = hack;
+            hackomatic.CreateTinkerneeringObject<HackOMatic>("Hack-O-Matic", "When built, will place a fixture on a nearby button and give you the Hack-O-Matic Button, when pressed, will activate the button the Fixture is placed on.", [
+                ItemMetaStorage.Instance.FindByEnum(Items.Teleporter).value,
+                ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value,
+                ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value,
+                ], false);
+            var hackomaticComponent = hackomatic.GetComponent<HackOMatic>();
+            hackomaticComponent.renderer = meshrend;
+            hackomaticComponent.itemobjectPre = new ItemBuilder(Info)
+                .SetNameAndDescription("Itm_HackOMatic", "Desc_HackOMatic")
+                .SetSprites(assetMan.Get<Sprite>("Items/HackOMatic_Small"), assetMan.Get<Sprite>("Items/HackOMatic_Large"))
+                .SetEnum("HackOMatic")
+                .SetItemComponent<ITM_HackOMatic>()
+                .Build();
+            ((ITM_HackOMatic)hackomaticComponent.itemobjectPre.item).pressSnd = AssetFinder.FindOfTypeWithName<SoundObject>("Sfx_Button_Press", true);
+            rend = Resources.FindObjectsOfTypeAll<Pickup>().Last(x => x.IsPrefab()).itemSprite;
+            SpecialItemObjectPatches.defaultPickupMat = rend.material;
+            HackOMatic.GuideMaticLarge = Instantiate(rend.material);
+            HackOMatic.GuideMaticLarge.name = "HackOMaticItemGuide_Large";
+            HackOMatic.GuideMaticLarge.SetTexture("_ColorGuide", assetMan.Get<Texture2D>("Items/HackOMatic_Large/ColorGuide"));
+            HackOMatic.GuideMaticLarge.MarkAsNeverUnload();
+            var itmslotMan = Resources.FindObjectsOfTypeAll<ItemSlotsManager>().Last(x => x.IsPrefab());
+            FieldInfo itemslot = AccessTools.DeclaredField(typeof(ItemSlotsManager), "itemIcon");
+            Image itemslotImage = ((Image[])itemslot.GetValue(itmslotMan))[0];
+            SpecialItemObjectPatches.defaultUIMat = itemslotImage.material;
+            HackOMatic.GuideMaticSmall = Instantiate(itemslotImage.material);
+            HackOMatic.GuideMaticSmall.name = "HackOMaticItemGuide_Small";
+            HackOMatic.GuideMaticSmall.SetTexture("_ColorGuide", assetMan.Get<Texture2D>("Items/HackOMatic_Small/ColorGuide"));
+            HackOMatic.GuideMaticSmall.MarkAsNeverUnload();
             #endregion INVENTIONS
             GameObject magic = Instantiate(ItemMetaStorage.Instance.FindByEnum(Items.Bsoda).value.item.gameObject, MTM101BaldiDevAPI.prefabTransform);
             magic.name = "MagicObjectPlayer";

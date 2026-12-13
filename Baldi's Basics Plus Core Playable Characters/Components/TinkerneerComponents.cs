@@ -1,222 +1,349 @@
-﻿using MTM101BaldAPI;
+﻿using HarmonyLib;
+using MTM101BaldAPI;
 using MTM101BaldAPI.Registers;
+using MTM101BaldAPI.Registers.Buttons;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
-#if !DEMO
-namespace BBP_Playables.Core
+
+namespace BBP_Playables.Core;
+
+public class TestInvention : TinkerneerObject, IItemAcceptor
 {
-    public class TestInvention : TinkerneerObject, IItemAcceptor
+    [SerializeField] internal AudioManager audMan;
+    private DijkstraMap dijkstraMap;
+    private List<NavigationState_WanderFleeOverride> fleeStates = new List<NavigationState_WanderFleeOverride>();
+    private EnvironmentController ec;
+    [SerializeField] internal SpriteRenderer render;
+    private bool playing;
+    [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing" && x.IsPrefab());
+    private PlayerManager whoInvented;
+    [SerializeField] internal Sprite playSpr, closedSpr;
+    [SerializeField] private float time = 30f;
+    public override void Create(ItemManager itm)
     {
-        [SerializeField] internal AudioManager audMan;
-        private DijkstraMap dijkstraMap;
-        private List<NavigationState_WanderFleeOverride> fleeStates = new List<NavigationState_WanderFleeOverride>();
-        private EnvironmentController ec;
-        [SerializeField] internal SpriteRenderer render;
-        private bool playing;
-        [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing" && x.IsPrefab());
-        private PlayerManager whoInvented;
-        [SerializeField] internal Sprite playSpr, closedSpr;
-        [SerializeField] private float time = 30f;
-        public override void Create(ItemManager itm)
-        {
-            whoInvented = itm.pm;
-            ec = itm.pm.ec;
-            dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, transform);
-            InsertItem(itm.pm, ec);
-        }
-
-        public void InsertItem(PlayerManager player, EnvironmentController ec)
-        {
-            playing = true;
-            render.sprite = playSpr;
-            audMan.QueueAudio(playTape, true);
-            audMan.SetLoop(true);
-            StartCoroutine(Cooldown(time));
-            dijkstraMap.QueueUpdate();
-            dijkstraMap.Activate();
-
-            if (ec.GetBaldi() != null)
-                ec.GetBaldi().Distract();
-        }
-
-        public bool ItemFits(Items item)
-        {
-            if (item == Items.Tape && !playing)
-                audMan.PlaySingle(insertTape);
-            return (item == Items.Quarter || item == Items.Tape) && !playing;
-        }
-
-        private IEnumerator Cooldown(float time)
-        {
-            ec.MakeSilent(true);
-            while (dijkstraMap.PendingUpdate)
-                yield return null;
-
-            foreach (NPC npc in ec.Npcs)
-            {
-                if (npc.Navigator.enabled)
-                {
-                    NavigationState_WanderFleeOverride navigationState_WanderFleeOverride = new NavigationState_WanderFleeOverride(npc, 31, dijkstraMap);
-                    fleeStates.Add(navigationState_WanderFleeOverride);
-                    npc.navigationStateMachine.ChangeState(navigationState_WanderFleeOverride);
-                }
-            }
-
-            while (time > 0f)
-            {
-                time -= Time.deltaTime * ec.EnvironmentTimeScale;
-                yield return null;
-            }
-
-            foreach (NavigationState_WanderFleeOverride fleeState in fleeStates)
-                if (fleeState != null && fleeState.npc != null)
-                    fleeState.End();
-
-            dijkstraMap.Deactivate();
-            fleeStates.Clear();
-            ec.MakeSilent(false);
-            playing = false;
-            render.sprite = closedSpr;
-            if (whoInvented.GetPlayable().GetCurrentPlayable().name.ToLower().Replace(" ", "") != "thetinkerneer")
-                Destroy(gameObject);
-        }
+        whoInvented = itm.pm;
+        ec = itm.pm.ec;
+        dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, transform);
+        InsertItem(itm.pm, ec);
     }
 
-    public class FakeStudentInvention : TinkerneerObject
+    public void InsertItem(PlayerManager player, EnvironmentController ec)
     {
-        private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
-        private bool recognizedAsFake = false;
-        private EnvironmentController ec;
+        playing = true;
+        render.sprite = playSpr;
+        audMan.QueueAudio(playTape, true);
+        audMan.SetLoop(true);
+        StartCoroutine(Cooldown(time));
+        dijkstraMap.QueueUpdate();
+        dijkstraMap.Activate();
 
-        public override void Create(ItemManager itm)
-        {
-            ec = itm.pm.ec;
-        }
-
-        void Update()
-        {
-            foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
-            {
-                if (baldman == null) continue;
-                baldman.looker.Raycast(transform, Mathf.Min((baldman.transform.position - transform.position).magnitude + baldman.Navigator.Velocity.magnitude, baldman.looker.distance, ec.MaxRaycast), layerMask, out var sighted);
-                if (sighted && !recognizedAsFake)
-                    if (!baldman.looker.PlayerInSight())
-                        baldman.Hear(null, transform.position, 114, false);
-                    else if (baldman.looker.PlayerInSight() || Vector3.Distance(transform.position, baldman.transform.position) < Mathf.Min(baldman.looker.distance, ec.MaxRaycast))
-                    {
-                        recognizedAsFake = true;
-                        baldman.ClearSoundLocations(false, Vector3.zero);
-                    }
-            }
-        }
-        void OnTriggerEnter(Collider other)
-        {
-            if (other.CompareTag("NPC") && other.gameObject.GetComponent<Baldi>() != null)
-            {
-                var baldman = other.gameObject.GetComponent<Baldi>();
-                WeightedSelection<SoundObject>[] losesnds = baldman.loseSounds;
-                baldman.AudMan.PlaySingle(WeightedSelection<SoundObject>.RandomSelection(losesnds));
-                Destroy(gameObject);
-                if (!recognizedAsFake && !baldman.looker.PlayerInSight())
-                    AchievementTracker.Instance?.AwardAchievement("playablecharactersmod_tinkereer_fooledbaldi");
-            }
-        }
+        if (ec.GetBaldi() != null)
+            ec.GetBaldi().Distract();
     }
 
-    public class RealStudentInvention : TinkerneerObject
+    public bool ItemFits(Items item)
     {
-        private bool Apple = false;
-        private EnvironmentController ec;
-        private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
+        if (item == Items.Tape && !playing)
+            audMan.PlaySingle(insertTape);
+        return (item == Items.Quarter || item == Items.Tape) && !playing;
+    }
 
-        public override void Create(ItemManager itm)
-        {
-            ec = itm.pm.ec;
-            Apple = requiredItems.Contains(ItemMetaStorage.Instance.FindByEnum(Items.Apple).value);
-        }
+    private IEnumerator Cooldown(float time)
+    {
+        ec.MakeSilent(true);
+        while (dijkstraMap.PendingUpdate)
+            yield return null;
 
-        void Update()
+        foreach (NPC npc in ec.Npcs)
         {
-            foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
+            if (npc.Navigator.enabled)
             {
-                if (baldman == null) continue;
-                baldman.looker.Raycast(transform, Mathf.Min((baldman.transform.position - transform.position).magnitude + baldman.Navigator.Velocity.magnitude, baldman.looker.distance, ec.MaxRaycast), layerMask, out var sighted);
-                if (sighted && !baldman.looker.PlayerInSight())
-                {
-                    baldman.ClearSoundLocations(false, Vector3.zero);
-                    baldman.Hear(null, transform.position, 127, false);
-                }
+                NavigationState_WanderFleeOverride navigationState_WanderFleeOverride = new NavigationState_WanderFleeOverride(npc, 31, dijkstraMap);
+                fleeStates.Add(navigationState_WanderFleeOverride);
+                npc.navigationStateMachine.ChangeState(navigationState_WanderFleeOverride);
             }
         }
 
-        void OnTriggerEnter(Collider other)
+        while (time > 0f)
         {
-            if (other.CompareTag("NPC") && other.GetComponent<Baldi>() != null)
-            {
-                var baldman = other.gameObject.GetComponent<Baldi>();
-                if (Apple)
-                    baldman.TakeApple();
-                WeightedSelection<SoundObject>[] losesnds = baldman.loseSounds;
-                baldman.AudMan.PlaySingle(WeightedSelection<SoundObject>.RandomSelection(losesnds));
-                Destroy(gameObject);
+            time -= Time.deltaTime * ec.EnvironmentTimeScale;
+            yield return null;
+        }
+
+        foreach (NavigationState_WanderFleeOverride fleeState in fleeStates)
+            if (fleeState != null && fleeState.npc != null)
+                fleeState.End();
+
+        dijkstraMap.Deactivate();
+        fleeStates.Clear();
+        ec.MakeSilent(false);
+        playing = false;
+        render.sprite = closedSpr;
+        if (whoInvented.GetPlayable().GetCurrentPlayable().name.ToLower().Replace(" ", "") != "thetinkerneer")
+            Destroy(gameObject);
+    }
+}
+
+public class FakeStudentInvention : TinkerneerObject
+{
+    private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
+    private bool recognizedAsFake = false;
+    private EnvironmentController ec;
+
+    public override void Create(ItemManager itm)
+    {
+        ec = itm.pm.ec;
+    }
+
+    void Update()
+    {
+        foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
+        {
+            if (baldman == null) continue;
+            baldman.looker.Raycast(transform, Mathf.Min((baldman.transform.position - transform.position).magnitude + baldman.Navigator.Velocity.magnitude, baldman.looker.distance, ec.MaxRaycast), layerMask, out var sighted);
+            if (sighted && !recognizedAsFake)
                 if (!baldman.looker.PlayerInSight())
-                    AchievementTracker.Instance?.AwardAchievement("playablecharactersmod_tinkereer_fooledbaldi");
-            }
+                    baldman.Hear(null, transform.position, 114, false);
+                else if (baldman.looker.PlayerInSight() || Vector3.Distance(transform.position, baldman.transform.position) < Mathf.Min(baldman.looker.distance, ec.MaxRaycast))
+                {
+                    recognizedAsFake = true;
+                    baldman.ClearSoundLocations(false, Vector3.zero);
+                }
         }
     }
-
-    public class MathMachineRegen : TinkerneerObject
+    void OnTriggerEnter(Collider other)
     {
-        private EnvironmentController ec;
-        public SpriteRenderer render;
-        [SerializeField] internal AudioManager audMan;
-        [SerializeField] internal SoundObject buzzSnd;
-        [SerializeField] private float[] times = [
-            50f,
-            140f,
-            230f,
-            320f
-        ];
-        private int amountTimes;
-        [SerializeField] internal Sprite activeSpr, inactiveSpr;
-
-        public override bool AppropriateLocation(Cell cell) => base.AppropriateLocation(cell) && cell.room.category == RoomCategory.Class;
-
-        public override void Create(ItemManager itm)
+        if (other.CompareTag("NPC") && other.gameObject.GetComponent<Baldi>() != null)
         {
-            ec = itm.pm.ec;
-
-            StartCoroutine(Sensor());
-        }
-
-        private IEnumerator Sensor()
-        {
-            RoomController room = ec.CellFromPosition(transform.position).room;
-            if (room.category != RoomCategory.Class || !ec.activities.Exists(x => x.room == room) || !ec.activities.Find(x => x.room == room).GetType().Equals(typeof(MathMachine)))
-            {
-                render.color = Color.gray;
-                yield break;
-            }
-            while (!ec.activities.Find(x => x.room == room).IsCompleted)
-                yield return null;
-            yield return new WaitForSecondsEnvironmentTimescale(ec, times[amountTimes]);
-            ec.GetBaldi()?.Hear(null, transform.position, 78, true);
-            ec.activities.Find(x => x.room == room).Corrupt(false);
-            ec.activities.Find(x => x.room == room).SetBonusMode(true);
-            render.sprite = activeSpr;
-            audMan.QueueAudio(buzzSnd, true);
-            audMan.SetLoop(true);
-            amountTimes++;
-            if (amountTimes > times.Length - 1) amountTimes = times.Length - 1;
-            while (!ec.activities.Find(x => x.room == room).IsCompleted)
-                yield return null;
-            render.sprite = inactiveSpr;
-            audMan.FlushQueue(true);
-            StartCoroutine(Sensor());
-            yield break;
+            var baldman = other.gameObject.GetComponent<Baldi>();
+            WeightedSelection<SoundObject>[] losesnds = baldman.loseSounds;
+            baldman.AudMan.PlaySingle(WeightedSelection<SoundObject>.RandomSelection(losesnds));
+            Destroy(gameObject);
+            if (!recognizedAsFake && !baldman.looker.PlayerInSight())
+                AchievementTracker.Instance?.AwardAchievement("playablecharactersmod_tinkereer_fooledbaldi");
         }
     }
 }
-#endif
+
+public class RealStudentInvention : TinkerneerObject
+{
+    private bool Apple = false;
+    private EnvironmentController ec;
+    private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
+
+    public override void Create(ItemManager itm)
+    {
+        ec = itm.pm.ec;
+        Apple = requiredItems.Contains(ItemMetaStorage.Instance.FindByEnum(Items.Apple).value);
+    }
+
+    void Update()
+    {
+        foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
+        {
+            if (baldman == null) continue;
+            baldman.looker.Raycast(transform, Mathf.Min((baldman.transform.position - transform.position).magnitude + baldman.Navigator.Velocity.magnitude, baldman.looker.distance, ec.MaxRaycast), layerMask, out var sighted);
+            if (sighted && !baldman.looker.PlayerInSight())
+            {
+                baldman.ClearSoundLocations(false, Vector3.zero);
+                baldman.Hear(null, transform.position, 127, false);
+            }
+        }
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("NPC") && other.GetComponent<Baldi>() != null)
+        {
+            var baldman = other.gameObject.GetComponent<Baldi>();
+            if (Apple)
+                baldman.TakeApple();
+            WeightedSelection<SoundObject>[] losesnds = baldman.loseSounds;
+            baldman.AudMan.PlaySingle(WeightedSelection<SoundObject>.RandomSelection(losesnds));
+            Destroy(gameObject);
+            if (!baldman.looker.PlayerInSight())
+                AchievementTracker.Instance?.AwardAchievement("playablecharactersmod_tinkereer_fooledbaldi");
+        }
+    }
+}
+
+public class MathMachineRegen : TinkerneerObject
+{
+    private EnvironmentController ec;
+    public SpriteRenderer render;
+    [SerializeField] internal AudioManager audMan;
+    [SerializeField] internal SoundObject buzzSnd;
+    [SerializeField] private float[] times = [
+        50f,
+        140f,
+        230f,
+        320f
+    ];
+    private int amountTimes;
+    [SerializeField] internal Sprite activeSpr, inactiveSpr;
+
+    public override bool AppropriateLocation(Cell cell, PlayerManager pm) => base.AppropriateLocation(cell, pm) && cell.room.category == RoomCategory.Class;
+
+    public override void Create(ItemManager itm)
+    {
+        ec = itm.pm.ec;
+
+        StartCoroutine(Sensor());
+    }
+
+    private IEnumerator Sensor()
+    {
+        RoomController room = ec.CellFromPosition(transform.position).room;
+        if (room.category != RoomCategory.Class || !ec.activities.Exists(x => x.room == room) || !ec.activities.Find(x => x.room == room).GetType().Equals(typeof(MathMachine)))
+        {
+            render.color = Color.gray;
+            yield break;
+        }
+        while (!ec.activities.Find(x => x.room == room).IsCompleted)
+            yield return null;
+        yield return new WaitForSecondsEnvironmentTimescale(ec, times[amountTimes]);
+        ec.GetBaldi()?.Hear(null, transform.position, 78, true);
+        ec.activities.Find(x => x.room == room).Corrupt(false);
+        ec.activities.Find(x => x.room == room).SetBonusMode(true);
+        render.sprite = activeSpr;
+        audMan.QueueAudio(buzzSnd, true);
+        audMan.SetLoop(true);
+        amountTimes++;
+        if (amountTimes > times.Length - 1) amountTimes = times.Length - 1;
+        while (!ec.activities.Find(x => x.room == room).IsCompleted)
+            yield return null;
+        render.sprite = inactiveSpr;
+        audMan.FlushQueue(true);
+        StartCoroutine(Sensor());
+        yield break;
+    }
+}
+
+public class HackOMatic : TinkerneerObject
+{
+    [SerializeField] internal ItemObject itemobjectPre;
+    private GameButtonBase buttonTarget;
+    private Tuple<Item, ItemObject> toCleanup;
+    private static readonly Dictionary<HackOMatic, GameButtonBase> AttachedMatics = new();
+    private static readonly Dictionary<ItemObject, (Material, Material)> MaticsToGuide = new();
+    internal static bool IsMaticButton(ItemObject itm) => MaticsToGuide.ContainsKey(itm);
+    internal static (Material, Material) GetMatchingMaticButtonGuide(ItemObject itm)
+    {
+        MaticsToGuide.TryGetValue(itm, out var matic);
+        return matic;
+    }
+    internal Color setColor { get; private set; } = Color.gray;
+    [SerializeField] internal MeshRenderer renderer;
+    internal static Material GuideMaticLarge, GuideMaticSmall;
+
+
+    public override bool AppropriateLocation(Cell cell, PlayerManager pm) => base.AppropriateLocation(cell, pm) && GetRaycastedButton(pm, out _);
+
+    private bool GetRaycastedButton(PlayerManager pm, out GameButtonBase button)
+    {
+        button = null;
+        if (Physics.Raycast(pm.transform.position, CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward, out var hit, pm.pc.Reach, pm.pc.ClickLayers))
+        {
+            var clickable = hit.transform.GetComponent<GameButtonBase>();
+            if (clickable != null && !AttachedMatics.ContainsValue(clickable))
+            {
+                button = clickable;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public override void Create(ItemManager itm)
+    {
+        int colorCount = ButtonColorManager.definedColors.Length;
+        var definedColors = ButtonColorManager.definedColors.ToList();
+        definedColors.Shuffle();
+        bool notFound = true;
+        for (int i = 0; i < colorCount; i++)
+        {
+            setColor = ButtonColorManager.GetColorFromKey(definedColors[UnityEngine.Random.Range(0, colorCount)]);
+            bool flag = false;
+            foreach (var mat in MaticsToGuide.Values)
+            {
+                if (mat.Item1.color == setColor)
+                {
+                    flag = true;
+                    break;
+                }
+            }
+            if (!flag)
+            {
+                notFound = false;
+                break;
+            }
+        }
+        if (notFound)
+            setColor = Color.gray;
+        renderer.material = Instantiate(renderer.material);
+        renderer.material.SetColor(setColor);
+        var itemobject = Instantiate(itemobjectPre);
+        itemobject.AddMeta(itemobjectPre.GetMeta());
+        ITM_HackOMatic item = Instantiate((ITM_HackOMatic)itemobject.item, MTM101BaldiDevAPI.prefabTransform, false);
+        itemobject.item = item;
+        GetRaycastedButton(itm.pm, out buttonTarget);
+        item.buttonTarget = this;
+        Material
+            large = Instantiate(GuideMaticLarge),
+            small = Instantiate(GuideMaticSmall);
+        large.SetColor(setColor);
+        small.SetColor(setColor);
+        MaticsToGuide.Add(itemobject, (large, small));
+        itm.AddItem(itemobject);
+        toCleanup = new Tuple<Item, ItemObject>(item, itemobject);
+        AttachedMatics.Add(this, buttonTarget);
+        transform.localRotation = buttonTarget.transform.localRotation;
+        transform.localPosition += (Vector3.down * 5f); //+ (transform.forward * 0.5f);
+    }
+
+    internal void Press(PlayerManager pm)
+    {
+        if (!buttonTarget.ClickableHidden())
+            buttonTarget.Clicked(pm.playerNumber);
+    }
+
+    private void OnDestroy()
+    {
+        if (toCleanup == null) return;
+        for (int i = 0; i < CoreGameManager.Instance.setPlayers; i++)
+        {
+            var itm = CoreGameManager.Instance.GetPlayer(i).itm;
+            for (int j = 0; j <= itm.maxItem; j++)
+            {
+                if (itm.items[i] == toCleanup.Item2)
+                    itm.RemoveItem(i);
+            }
+        }
+        Destroy(renderer.material);
+        AttachedMatics.Remove(this);
+        ItemMetaStorage.Instance.Remove(toCleanup.Item2);
+        var mats = MaticsToGuide[toCleanup.Item2];
+        MaticsToGuide.Remove(toCleanup.Item2);
+        Destroy(mats.Item1);
+        Destroy(mats.Item2);
+        Destroy(toCleanup.Item1.gameObject);
+        Destroy(toCleanup.Item2);
+    }
+}
+
+public class ITM_HackOMatic : Item
+{
+    [SerializeField] internal HackOMatic buttonTarget;
+    [SerializeField] internal SoundObject pressSnd;
+    public override bool Use(PlayerManager pm)
+    {
+        buttonTarget?.Press(pm);
+        CoreGameManager.Instance.audMan.PlaySingle(pressSnd);
+        Destroy(gameObject);
+        return false;
+    }
+}
