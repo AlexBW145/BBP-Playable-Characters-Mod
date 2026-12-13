@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
@@ -6,17 +7,49 @@ using UnityEngine.AI;
 
 namespace BBP_Playables.Core;
 
+public class ITM_TinkererUnlock : Item
+{
+    [SerializeField] internal ItemObject wrench;
+    public override bool Use(PlayerManager pm)
+    {
+        PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted = true;
+        if (pm.gameObject.GetComponent<TinkererManagerComponent>() == null)
+            pm.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
+        return true;
+    }
+    public override void PostUse(PlayerManager pm)
+    {
+        if (pm.itm.InventoryFull() && pm.pc.clickedThisFrame?.GetComponent<Pickup>() != null)
+            pm.itm.AddItem(wrench, pm.pc.clickedThisFrame.GetComponent<Pickup>());
+        else
+            pm.itm.AddItem(wrench);
+        Destroy(gameObject);
+    }
+}
+
 public class ITM_TinkerneerWrench : Item
 {
     [SerializeField] internal SoundObject[] tinkerneeringSnds;
     [SerializeField] internal SoundObject errorMaybe;
-    public static readonly Dictionary<string, TinkerneerObject> TinkerneerObjectsPre = new Dictionary<string, TinkerneerObject>();
+    internal static readonly Dictionary<string, TinkerneerObject> TinkerneerObjectsPre = new Dictionary<string, TinkerneerObject>();
     [SerializeField] internal Canvas hudPre;
     private List<TinkerneerObject> availableTinkers = new List<TinkerneerObject>();
     private Vector3 cellPos;
     public override bool Use(PlayerManager pm)
     {
         this.pm = pm;
+        var manager = pm.GetComponent<TinkererManagerComponent>();
+        if (Physics.Raycast(pm.transform.position, CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward, out var hit, pm.pc.Reach, pm.pc.ClickLayers))
+        {
+            Pickup pickup = hit.transform.GetComponent<Pickup>();
+            if (pickup != null)
+            {
+                if (!manager.SalvageToInventory(pickup))
+                    CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
+                Destroy(gameObject);
+                return false;
+            }
+        }
         var cell = pm.ec.CellFromPosition(pm.transform.position + CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward * 5f);
         hudPre.GetComponentInChildren<TextMeshProUGUI>().text = "Inventions:";
         if (cell != null && Physics.Raycast(pm.transform.position, cell.CenterWorldPosition - pm.transform.position, pm.ec.MaxRaycast, LayerMask.GetMask("Default", "Block Raycast", "Windows")))
@@ -26,8 +59,8 @@ public class ITM_TinkerneerWrench : Item
             {
                 foreach (var tinkerobject in TinkerneerObjectsPre)
                 {
-                    List<ItemObject> requiredItems = tinkerobject.Value.requiredItems.ToList();
-                    if (!HasRequiredItems(requiredItems) || !TinkerneerExclusive(tinkerobject.Value) || !tinkerobject.Value.AppropriateLocation(cell, pm) || availableTinkers.Count > 9 ||
+                    List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.requiredItems.ToList();
+                    if (!HasRequiredItems(manager, requiredItems) || !tinkerobject.Value.AppropriateLocation(cell, pm) ||
                         (tinkerobject.Value.rm != RoomCategory.Null && tinkerobject.Value.rm != cell.room.category))
                         continue;
                     availableTinkers.Add(tinkerobject.Value);
@@ -47,8 +80,9 @@ public class ITM_TinkerneerWrench : Item
         return false;
     }
 
-    private bool TinkerneerExclusive(TinkerneerObject tinkerobject) => (PlrPlayableCharacterVars.GetLocalPlayable()?.GetCurrentPlayable().name.ToLower().Replace(" ", "") == "thetinkerneer" && tinkerobject.tinkerneerCharExclusive) || !tinkerobject.tinkerneerCharExclusive;
+    [Obsolete("No longer used", true)] private bool TinkerneerExclusive(TinkerneerObject tinkerobject) => throw new MethodAccessException($"{nameof(TinkerneerExclusive)} is no longer used!"); //(PlrPlayableCharacterVars.GetLocalPlayable()?.GetCurrentPlayable().name.ToLower().Replace(" ", "") == "thetinkerneer" && tinkerobject.tinkerneerCharExclusive) || !tinkerobject.tinkerneerCharExclusive;
 
+    [Obsolete("No longer used", true)]
     private bool HasRequiredItems(List<ItemObject> items)
     {
         foreach (var item in pm.itm.items)
@@ -57,10 +91,27 @@ public class ITM_TinkerneerWrench : Item
         return items.Count <= 0;
     }
 
+    private bool HasRequiredItems(TinkererManagerComponent man, List<TinkererScrapPartCraftInfo> items)
+    {
+        foreach (var item in man.partsInInv)
+        {
+            if (items.Contains(item.Key))
+            {
+                var part = items.Find(x => x.scrappart == item.Key);
+                if (!(item.Value >= part.craftamount))
+                    return false;
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+
     public void Tinker(TinkerneerObject tinkerobject, Vector3 pos)
     {
         CoreGameManager.Instance.audMan.PlayRandomAudio(tinkerneeringSnds);
         Instantiate(tinkerobject.gameObject, pos, tinkerobject.transform.rotation, pm.ec.transform).GetComponent<TinkerneerObject>().Create(pm.itm);
+#if false
         List<ItemObject> itemsToTakeAway = tinkerobject.requiredItems.ToList(); // So that multiple items of the same won't be taken away.
         foreach (var item in pm.itm.items)
             if (itemsToTakeAway.Contains(item))
@@ -68,6 +119,17 @@ public class ITM_TinkerneerWrench : Item
                 pm.itm.RemoveItem(pm.itm.items.ToList().FindIndex(x => x == item));
                 itemsToTakeAway.Remove(item);
             }
+#else
+        var scrapsToUseUp = tinkerobject.requiredItems.ToList(); // So that multiple items of the same won't be taken away.
+        var man = pm.GetComponent<TinkererManagerComponent>();
+        foreach (var scrap in scrapsToUseUp)
+            if (man.partsInInv.ContainsKey(scrap.scrappart))
+            {
+                man.partsInInv[scrap.scrappart] -= scrap.craftamount;
+                if (man.partsInInv[scrap.scrappart] < 0)
+                    man.partsInInv.Remove(scrap.scrappart);
+            }
+#endif
         StopThinking(false);
     }
 
@@ -100,13 +162,40 @@ public class ITM_TinkerneerWrench : Item
 
 public abstract class TinkerneerObject : MonoBehaviour
 {
-    public ItemObject[] requiredItems = [];
-    public string desc = "";
-    public bool tinkerneerCharExclusive = true;
+    public TinkererScrapPartCraftInfo[] requiredItems = [];
+    public string localName = "", localDesc = "";
     public RoomCategory rm = RoomCategory.Null;
-    public BepInEx.PluginInfo Info;
+    protected internal BepInEx.PluginInfo Info;
 
     public abstract void Create(ItemManager itm);
 
     public virtual bool AppropriateLocation(Cell cell, PlayerManager pm) => !cell.Null;
+}
+
+/// <summary>
+/// Used by <see cref="TinkerneerObject"/> for crafting and deploying instance invention objects.
+/// </summary>
+/// <param name="part"> The scrap part that is used up for crafting (If <paramref name="amount"/> is satisfied by the inventory's current salvaged scrap count)</param>
+/// <param name="amount">The set number of required scrap parts to use up</param>
+[Serializable]
+public class TinkererScrapPartCraftInfo(TinkererScrapPart part, int amount)
+{
+    public TinkererScrapPart scrappart = part;
+    public int craftamount = amount;
+}
+
+/// <summary>
+/// Scrap Object used for Tinkerer's Inventions
+/// </summary>
+public class TinkererScrapPart : ScriptableObject
+{
+    public string
+        nameKey = "ScrpPart_Default",
+        descKey = "ScrpPartDesc_Default";
+    public Sprite sprIcon;
+    public SoundObject scrappedSnd;
+    public int maxCount = int.MaxValue;
+
+    public List<Items> specificItems;
+    public List<string> specificTags;
 }

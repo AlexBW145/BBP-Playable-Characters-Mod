@@ -63,7 +63,7 @@ namespace BBP_Playables.Core
             {
                 selected = true;
                 MusicManager.Instance.StopMidi();
-                PlayableCharsGame.Character = characters[curChar];
+                PlayableCharsPlugin.Instance.gameSave.Character = characters[curChar];
                 ElevatorScreen.Instance.gameObject.SetActive(true);
                 InputManager.Instance.ActivateActionSet("Interface");
                 SceneManager.LoadSceneAsync("Game");
@@ -128,7 +128,7 @@ namespace BBP_Playables.Core
 
         internal void SetValues()
         {
-            PlayableCharsGame.Character = characters[curChar];
+            PlayableCharsPlugin.Instance.gameSave.Character = characters[curChar];
             PlayableCharsPlugin.Instance.extraSave = new(characters[curChar]);
         }
     }

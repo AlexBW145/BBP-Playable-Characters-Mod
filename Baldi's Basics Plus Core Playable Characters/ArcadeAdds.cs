@@ -19,6 +19,7 @@ public static class ArcadeAdds
             new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("FasterThinking").sticker, 130),
             new(PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SolarStorage").sticker, 100)
             ]);
+        BaldiArcadePlugin.Instance.shopItems.Add(new() { selection = PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkererUnlockItem"), weight = 80 });
         BaldiArcadePlugin.Instance.AddElement(new PresentItemLevelElement(), 100);
     }
 }

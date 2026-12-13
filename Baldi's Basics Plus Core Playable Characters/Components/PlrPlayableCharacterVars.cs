@@ -12,7 +12,7 @@ namespace BBP_Playables.Core
         internal void Init(PlayerManager pm)
         {
             curPlayer = pm;
-            if (PlayableCharsGame.Character != null) curCharacter = PlayableCharsGame.Character;
+            if (PlayableCharsPlugin.Instance.gameSave.Character != null) curCharacter = PlayableCharsPlugin.Instance.gameSave.Character;
             PlayerPlayables[curPlayer.playerNumber] = this;
         }
 

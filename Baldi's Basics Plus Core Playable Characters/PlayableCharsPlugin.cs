@@ -42,6 +42,7 @@ namespace BBP_Playables.Core
 
         public static PlayableCharsPlugin Instance { get; private set; }
         public static PlayableCharacterMetaStorage playablesMetaStorage { get; private set; } = new PlayableCharacterMetaStorage();
+        public static TinkererScrapPartMetaStorage scrappartMetaStorage { get; private set; } = new TinkererScrapPartMetaStorage();
         internal static bool gameStarted = false;
 
         public static AssetManager assetMan = new AssetManager();
@@ -49,7 +50,7 @@ namespace BBP_Playables.Core
         internal bool unlockedCylnLoon { get; private set; } = false;
         private static SoundObject NewCharacterUnlocked => assetMan.Get<SoundObject>("Music/NewPlayerUnlocked");
         private static PlayableUnlockedUI PlayableUnlockedUI => assetMan.Get<PlayableUnlockedUI>("UnlockedCharacterUI");
-        public PlayableCharacter Character => PlayableCharsGame.Character;
+        public PlayableCharacter Character => gameSave.Character;
         internal PlayableCharsGame gameSave = new PlayableCharsGame();
         internal Tuple<PlayableCharacter> extraSave;
 
@@ -302,6 +303,16 @@ There will be improvements and additions once new updates come out, but some cha
                     "Items/HackOMatic_Small/ColorGuide"
                     ]);
 
+            var itm = ItemMetaStorage.Instance;
+            itm.FindByEnum(Items.Teleporter).tags.Add("playablechars_tinkererscrapparts:teleporterfrags");
+            itm.FindByEnum(Items.InvisibilityElixir).tags.Add("playablechars_tinkererscrapparts:glassfrags");
+            itm.FindByEnum(Items.ChalkEraser).tags.Add("playablechars_tinkererscrapparts:woodparts");
+            itm.FindByEnum(Items.Scissors).tags.Add("playablechars_tinkererscrapparts:plastic");
+            itm.FindByEnum(Items.PrincipalWhistle).tags.Add("playablechars_tinkererscrapparts:plastic");
+            itm.FindByEnum(Items.AlarmClock).tags.Add("playablechars_tinkererscrapparts:plastic");
+            foreach (var key in itm.FindAllWithTags(false, "shape_key"))
+                key.tags.Add("playablechars_tinkererscrapparts:plastic");
+
             yield return "Trying to get BBCR Data";
             string path = Path.Combine(Directory.GetParent(Application.persistentDataPath).ToString(), "Baldi's Basics Classic Remastered", "PlayerFile_!UnassignedFile.sav");
             if (File.Exists(path))
@@ -493,7 +504,7 @@ There will be improvements and additions once new updates come out, but some cha
             presentmeta.flags = ItemFlags.Unobtainable;
             presentmeta.tags.Add("gift"); // Lacks `AddRange` (Why you Microsoft!!)
             presentmeta.tags.Add("StackableItems_NotAllowStacking");
-            presentmeta.tags.Add("recchars_gifter_blacklist");
+            presentmeta.tags.Add("recchars:gifter_blacklist");
             for (int npc = 1; npc <= 13; npc++)
             {
                 var goodpresent = new ItemBuilder(Info)
@@ -735,7 +746,7 @@ There will be improvements and additions once new updates come out, but some cha
                     .SetGeneratorCost(int.MaxValue)
                     .SetAsNotOverridable()
                     .SetSprites(assetMan.Get<Sprite>("Items/BackpackerBackpack_Small"), assetMan.Get<Sprite>("Items/BackpackerBackpack_Large"))
-                    .SetMeta(ItemFlags.MultipleUse | ItemFlags.Unobtainable, ["CharacterItemImportant", "recchars_gifter_blacklist"])
+                    .SetMeta(ItemFlags.MultipleUse | ItemFlags.Unobtainable, ["CharacterItemImportant", "recchars:gifter_blacklist"])
                     .Build());
             var backpackMeta = assetMan.Get<ItemObject>("BackpackClosed").GetMeta();
             assetMan.Add<ItemObject>("BackpackOpen", new ItemBuilder(Info)
@@ -758,30 +769,79 @@ There will be improvements and additions once new updates come out, but some cha
                     .SetMeta(ItemFlags.MultipleUse | ItemFlags.Persists, ["CharacterItemImportant"])
                     .Build());
             var wrench = assetMan.Get<ItemObject>("TinkerneerWrench").item as ITM_TinkerneerWrench;
-            wrench.hudPre = Instantiate(Resources.FindObjectsOfTypeAll<Gum>().ToList().First().transform.Find("GumOverlay").gameObject, wrench.transform).GetComponent<Canvas>();
+            wrench.hudPre = Instantiate(Resources.FindObjectsOfTypeAll<Gum>().Last(x => x.IsPrefab()).transform.Find("GumOverlay").gameObject, wrench.transform).GetComponent<Canvas>();
             wrench.hudPre.name = "TinkerInventHUD";
             wrench.hudPre.gameObject.GetComponentInChildren<Image>().sprite = null;
             wrench.hudPre.GetComponentInChildren<Image>().color = new Color(0f, 0f, 0f, 0.5f);
-            wrench.errorMaybe = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "ErrorMaybe");
-            TextMeshProUGUI text = Instantiate(Resources.FindObjectsOfTypeAll<Jumprope>().ToList().Find(s => s.name == "Jumprope").GetComponentInChildren<TextMeshProUGUI>(), wrench.hudPre.transform, worldPositionStays: true);
+            wrench.errorMaybe = AssetFinder.FindOfTypeWithName<SoundObject>("ErrorMaybe", true);
+#if true
+            TextMeshProUGUI text = Instantiate(Resources.FindObjectsOfTypeAll<Jumprope>().Last(s => s.name == "Jumprope" && s.IsPrefab()).GetComponentInChildren<TextMeshProUGUI>(), wrench.hudPre.transform, worldPositionStays: true);
             text.color = Color.white;
             text.enableAutoSizing = true;
             text.alignment = TextAlignmentOptions.Center;
             text.gameObject.SetActive(true);
             text.transform.localScale = Vector3.one;
+#else
+#endif
+            var tinkererDiploma = new ItemBuilder(Info)
+                    .SetItemComponent<ITM_TinkererUnlock>()
+                    .SetEnum("TinkererUnlockKey")
+                    .SetNameAndDescription("Itm_TinkerneerUnlock", "Desc_TinkerneerUnlock")
+                    .SetShopPrice(3000)
+                    .SetGeneratorCost(75)
+                    .SetAsInstantUse()
+                    .SetSprites(assetMan.Get<Sprite>("Items/TinkerneerWrench_Small"), assetMan.Get<Sprite>("Items/TinkerneerWrench_Large"))
+                    .SetMeta(ItemFlags.InstantUse, ["recchars:gifter_blacklist"])
+                    .Build();
+            ((ITM_TinkererUnlock)tinkererDiploma.item).wrench = assetMan.Get<ItemObject>("TinkerneerWrench");
+            assetMan.Add<ItemObject>("TinkererUnlockItem", tinkererDiploma);
             wrench.tinkerneeringSnds = [
                 assetMan.Get<SoundObject>("Items/Tinkerneering1"),
                 assetMan.Get<SoundObject>("Items/Tinkerneering2"),
                 assetMan.Get<SoundObject>("Items/Tinkerneering3")
             ];
             #region INVENTIONS
+            TinkererScrapPart defaultScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "NullScrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true)),
+                foodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Junk Food", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
+                drinkScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Empty Canister", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
+                zestyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Zesty Bar Part", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
+                techScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Scrap Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
+                soundScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Audio Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 18),
+                teleporterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Teleporter Frag", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
+                bootsScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Clothing Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
+                stretchyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Rubber Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 64),
+                sharpScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Sharp Frags", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
+                plasticScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Plastic Parts", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 32),
+                quarterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Shiny Quarter", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 25),
+                padlockScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Padlock", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 5),
+                appleScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Used Up Apple", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 5),
+                glassScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Glass Frags", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 32),
+                woodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Wood Parts", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99);
+            foodScrap.nameKey = "ScrpPart_Food"; foodScrap.descKey = "ScrpPartDesc_Food"; foodScrap.specificTags = ["food"];
+            drinkScrap.nameKey = "ScrpPart_Drink"; drinkScrap.descKey = "ScrpPartDesc_Drink"; drinkScrap.specificTags = ["drink"];
+            zestyScrap.nameKey = "ScrpPart_ZestyBar"; zestyScrap.descKey = "ScrpPartDesc_ZestyBar"; zestyScrap.specificItems = [Items.ZestyBar];
+            techScrap.nameKey = "ScrpPart_Technology"; techScrap.descKey = "ScrpPartDesc_Technology"; techScrap.specificTags = ["technology"];
+            soundScrap.nameKey = "ScrpPart_Noise"; soundScrap.descKey = "ScrpPartDesc_Noise"; soundScrap.specificTags = ["makes_noise"]; soundScrap.specificItems = [Items.Tape];
+            teleporterScrap.nameKey = "ScrpPart_Teleporter"; teleporterScrap.descKey = "ScrpPartDesc_Teleporter"; teleporterScrap.specificItems = [Items.Teleporter]; teleporterScrap.specificTags = ["playablechars_tinkererscrapparts:teleporterfrags"];
+            bootsScrap.nameKey = "ScrpPart_Cloth"; bootsScrap.descKey = "ScrpPartDesc_Cloth"; bootsScrap.specificTags = ["clothing"];
+            stretchyScrap.nameKey = "ScrpPart_Rubber"; stretchyScrap.descKey = "ScrpPartDesc_Rubber"; stretchyScrap.specificItems = [Items.ReachExtender];
+            sharpScrap.nameKey = "ScrpPart_Sharp"; sharpScrap.descKey = "ScrpPartDesc_Sharp"; sharpScrap.specificTags = ["sharp"];
+            plasticScrap.nameKey = "ScrpPart_Plastic"; plasticScrap.descKey = "ScrpPartDesc_Plastic"; plasticScrap.specificTags = ["playablechars_tinkererscrapparts:plastic"];
+            quarterScrap.nameKey = "ScrpPart_Quarter"; quarterScrap.descKey = "ScrpPartDesc_Quarter"; quarterScrap.specificItems = [Items.Quarter];
+            padlockScrap.nameKey = "ScrpPart_SwingDoorLock"; padlockScrap.descKey = "ScrpPartDesc_SwingDoorLock"; padlockScrap.specificItems = [Items.DoorLock];
+            appleScrap.nameKey = "ScrpPart_Apple"; appleScrap.descKey = "ScrpPartDesc_Apple"; appleScrap.specificItems = [Items.Apple];
+            glassScrap.nameKey = "ScrpPart_Glass"; glassScrap.descKey = "ScrpPartDesc_Glass"; glassScrap.specificTags = ["playablechars_tinkererscrapparts:glassfrags"];
+            woodScrap.nameKey = "ScrpPart_Wood"; woodScrap.descKey = "ScrpPartDesc_Wood"; woodScrap.specificTags = ["playablechars_tinkererscrapparts:woodparts"];
+
             GameObject testInvention = GameObject.CreatePrimitive(PrimitiveType.Cube);
             testInvention.transform.localScale = Vector3.one*3f;
             //Destroy(testInvention.GetComponent<Collider>());
             testInvention.GetComponent<Collider>().isTrigger = true;
             //Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "Table_Test"), Vector3.down * 5f, default(Quaternion), testInvention.transform);
-            Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), testInvention.transform, worldPositionStays: false);
-            testInvention.CreateTinkerneeringObject<TestInvention>("Handmade Tape Player", "The most necessary invention,\nyou can make Baldi lose his hearing anytime with this player.", [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value], false);
+            Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Last(x => x.name == "TapePlayer" && x.IsPrefab()).transform.GetComponentInChildren<SpriteRenderer>(), testInvention.transform, worldPositionStays: false);
+            testInvention.name = "Handmade Tape Player";
+            testInvention.CreateTinkerneeringObject<TestInvention>("PlayableCharsInvention_HandmadeTapePlayer", "The most necessary invention,\nyou can make Baldi lose his hearing anytime with this player.", 
+                acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 2), new(quarterScrap, 5)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
             testInvention.GetComponent<TestInvention>().render = testInvention.GetComponentInChildren<SpriteRenderer>();
             testInvention.GetComponent<TestInvention>().render.sprite = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
             //testInvention.GetComponent<TestInvention>().render.material = Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "Lit_SpriteStandard_Billboard");
@@ -799,7 +859,9 @@ There will be improvements and additions once new updates come out, but some cha
             fakestudentInvent.GetComponent<SphereCollider>().isTrigger = true;
             fakestudentInvent.GetComponent<SphereCollider>().radius = 2f;
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), fakestudentInvent.transform, worldPositionStays: false);
-            fakestudentInvent.CreateTinkerneeringObject<FakeStudentInvention>("Studentcrow", "Can fake Baldi likely from a far hallway,\nbut not that sturdy enough to make Baldi recognize it as a \"fake\".", [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value], false);
+            fakestudentInvent.name = "Studentcrow";
+            fakestudentInvent.CreateTinkerneeringObject<FakeStudentInvention>("PlayableCharsInvention_Studentcrow", "Can fake Baldi likely from a far hallway,\nbut not that sturdy enough to make Baldi recognize it as a \"fake\".", 
+                acceptables: [new(foodScrap, 25), new(woodScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value]
             fakestudentInvent.gameObject.layer = 0;
             SpriteRenderer rend = fakestudentInvent.GetComponentInChildren<SpriteRenderer>();
             rend.sprite = assetMan.Get<Sprite>("Inventions/StudentcrowFake");
@@ -807,21 +869,28 @@ There will be improvements and additions once new updates come out, but some cha
             GameObject realstudentInvent = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             realstudentInvent.GetComponent<SphereCollider>().isTrigger = true;
             realstudentInvent.GetComponent<SphereCollider>().radius = 2f;
+            realstudentInvent.name = "False Student";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), realstudentInvent.transform, worldPositionStays: false);
-            realstudentInvent.CreateTinkerneeringObject<RealStudentInvention>("False Student", "More better than the Studentcrow,\ncan fake Baldi from any directions!", [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value]);
+            realstudentInvent.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowReal", "More better than the Studentcrow,\ncan fake Baldi from any directions!", 
+                acceptables: [new(foodScrap, 20), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 5)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value]
             realstudentInvent.gameObject.layer = 0;
             rend = realstudentInvent.GetComponentInChildren<SpriteRenderer>();
             rend.sprite = assetMan.Get<Sprite>("Inventions/StudentcrowReal");
             rend.transform.localPosition = Vector3.down * 1f;
             GameObject realstudentApple = Instantiate(realstudentInvent, MTM101BaldiDevAPI.prefabTransform, false);
             Destroy(realstudentApple.GetComponent<RealStudentInvention>());
-            realstudentApple.CreateTinkerneeringObject<RealStudentInvention>("A False Student Containing An Apple", "More better than the Studentcrow,\ncan give Baldi an apple after it got attacked!", [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, ItemMetaStorage.Instance.FindByEnum(Items.Apple).value]);
+            realstudentApple.name = "A False Student Containing An Apple";
+            realstudentApple.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowApple", "More better than the Studentcrow,\ncan give Baldi an apple after it got attacked!", 
+                acceptables: [new(foodScrap, 20), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 5), new(appleScrap, 1)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, ItemMetaStorage.Instance.FindByEnum(Items.Apple).value]
             realstudentApple.gameObject.layer = 0;
+            realstudentApple.GetComponent<RealStudentInvention>().Apple = true;
             GameObject bonusqGen = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bonusqGen.transform.localScale = Vector3.one * 3f;
             bonusqGen.GetComponent<Collider>().isTrigger = true;
+            bonusqGen.name = "Bonus Question Generator";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), bonusqGen.transform, worldPositionStays: false);
-            bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("Bonus Question Generator", "Makes answered math machines contain a bonus question\nwithout collecting all notebooks!", [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value], false, RoomCategory.Class);
+            bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("PlayableCharsInvention_BonusQGenerator", "Makes answered math machines contain a bonus question\nwithout collecting all notebooks!", RoomCategory.Class,
+                new(techScrap, 16), new(soundScrap, 10), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
             bonusqGen.GetComponent<MathMachineRegen>().render = bonusqGen.GetComponentInChildren<SpriteRenderer>();
             bonusqGen.GetComponent<MathMachineRegen>().render.sprite = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().render.transform.localPosition = Vector3.down * 0.5f;
@@ -850,11 +919,13 @@ There will be improvements and additions once new updates come out, but some cha
             hack.SetMainTexture(assetMan.Get<Texture2D>("Inventions/HackOMaticFixture"));
             hack.SetTexture("_ColorGuide", assetMan.Get<Texture2D>("Inventions/HackOMaticFixture/ColorGuide"));
             meshrend.material = hack;
-            hackomatic.CreateTinkerneeringObject<HackOMatic>("Hack-O-Matic", "When built, will place a fixture on a nearby button and give you the Hack-O-Matic Button, when pressed, will activate the button the Fixture is placed on.", [
+            hackomatic.name = "Hack-O-Matic";
+            hackomatic.CreateTinkerneeringObject<HackOMatic>("PlayableCharsInvention_HackOMaticKit", "When built, will place a fixture on a nearby button and give you the Hack-O-Matic Button, when pressed, will activate the button the Fixture is placed on.",
+                acceptables: [new(teleporterScrap, 2), new(techScrap, 15), new(soundScrap, 2), new(drinkScrap, 1)]); /* [
                 ItemMetaStorage.Instance.FindByEnum(Items.Teleporter).value,
                 ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value,
                 ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value,
-                ], false);
+                ]*/
             var hackomaticComponent = hackomatic.GetComponent<HackOMatic>();
             hackomaticComponent.renderer = meshrend;
             hackomaticComponent.itemobjectPre = new ItemBuilder(Info)
@@ -862,6 +933,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetSprites(assetMan.Get<Sprite>("Items/HackOMatic_Small"), assetMan.Get<Sprite>("Items/HackOMatic_Large"))
                 .SetEnum("HackOMatic")
                 .SetItemComponent<ITM_HackOMatic>()
+                .SetMeta(ItemFlags.MultipleUse, ["technology"])
                 .Build();
             ((ITM_HackOMatic)hackomaticComponent.itemobjectPre.item).pressSnd = AssetFinder.FindOfTypeWithName<SoundObject>("Sfx_Button_Press", true);
             rend = Resources.FindObjectsOfTypeAll<Pickup>().Last(x => x.IsPrefab()).itemSprite;
@@ -898,7 +970,7 @@ There will be improvements and additions once new updates come out, but some cha
                 .SetShopPrice(int.MaxValue)
                 .SetGeneratorCost(int.MaxValue)
                 .SetSprites(assetMan.Get<Sprite>("Items/MagicalStudentWand_Small"), assetMan.Get<Sprite>("Items/MagicalStudentWand_Large"))
-                .SetMeta(ItemFlags.MultipleUse | ItemFlags.CreatesEntity | ItemFlags.Persists | ItemFlags.Unobtainable, ["CharacterItemImportant", "recchars_gifter_blacklist"])
+                .SetMeta(ItemFlags.MultipleUse | ItemFlags.CreatesEntity | ItemFlags.Persists | ItemFlags.Unobtainable, ["CharacterItemImportant", "recchars:gifter_blacklist"])
                 .Build());
 
             OpuntiaController.spikeBurstSnd = assetMan.Get<SoundObject>("Opuntia/SpikeBurst");
@@ -1212,7 +1284,9 @@ There will be improvements and additions once new updates come out, but some cha
             var lvl2 = SceneObjectMetaStorage.Instance.Find(scene => scene.tags.Contains("main") && scene.value.manager is MainGameManager && scene.title == "F2" && scene.number == 1);
             GeneratorManagement.Register(this, GenerationModType.Addend, (name, num, ld) =>
             {
-                ld.shopItems = ld.shopItems.AddToArray(new() { selection = assetMan.Get<ItemObject>("TinkerneerWrench"), weight = 80 });
+                var meta = ld.GetMeta();
+                if (meta != null && (meta.tags.Contains("main") || meta.tags.Contains("found_on_main") || meta.tags.Contains("endless") || meta.tags.Contains("arcade")))
+                    ld.shopItems = ld.shopItems.AddToArray(new() { selection = tinkererDiploma, weight = 80 });
                 if (ld.manager is MainGameManager or EndlessGameManager)
                 {
                     var presentt = assetMan.Get<ItemObject>("PresentUnwrapped");
@@ -1326,6 +1400,7 @@ There will be improvements and additions once new updates come out, but some cha
                     SetUnlockedCharacter(Info, "The Test Subject", filedata.testsubject);
                     SetUnlockedCharacter(Info, "The Speedrunner", filedata.speedrunner);
                     SetUnlockedCharacter(Info, "Magical Student", filedata.magical);
+                    SetUnlockedCharacter(Info, "The Opuntia", filedata.opuntia);
 
                     if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.playablecharacters.modded"))
                     {
@@ -1387,28 +1462,26 @@ There will be improvements and additions once new updates come out, but some cha
 
     public static class ConstructionStuff
     {
-        internal static void CreateTinkerneeringObject<T>(this GameObject gobj, string name, string desc, ItemObject[] acceptables, bool tinkerneerCharExclusive = true, RoomCategory rmcategory = RoomCategory.Null) where T : TinkerneerObject
-        => gobj.CreateTinkerneeringObject<T>(PlayableCharsPlugin.Instance.Info, name, desc, acceptables, tinkerneerCharExclusive, rmcategory);
+        internal static void CreateTinkerneeringObject<T>(this GameObject gobj, string name, string desc, RoomCategory rmcategory = RoomCategory.Null, params TinkererScrapPartCraftInfo[] acceptables) where T : TinkerneerObject
+        => gobj.CreateTinkerneeringObject<T>(PlayableCharsPlugin.Instance.Info, name, desc, rmcategory, acceptables);
 
         /// <summary>
-        /// Converts and makes the prefab an Tinkerneering Object
+        /// Converts and makes the prefab an Tinkerer Object
         /// </summary>
-        /// <typeparam name="T">The tinkerneer component to use.</typeparam>
-        /// <param name="gobj">The game object of the tinkerneer component.</param> <param name="info">The plugin that you want to store for the object</param>
-        /// <param name="name"></param> <param name="desc"></param> <param name="acceptables">The items required to invent and place a tinkereer component.</param>
-        /// <param name="tinkerneerCharExclusive">Is this component exclusively craftable from The Tinkerneer character?</param>
+        /// <typeparam name="T">The tinkerer component to use.</typeparam>
+        /// <param name="gobj">The game object of the tinkerer component.</param> <param name="info">The plugin that you want to store for the object</param>
+        /// <param name="name"></param> <param name="desc"></param> <param name="acceptables">The items required to invent and place a tinkerer component.</param>
         /// <param name="rmcategory">What category can this room be placed in. (Leave as <see cref="RoomCategory.Null"/> to make this component craftable anywhere.)</param>
-        public static void CreateTinkerneeringObject<T>(this GameObject gobj, BepInEx.PluginInfo info, string name, string desc, ItemObject[] acceptables, bool tinkerneerCharExclusive = true, RoomCategory rmcategory = RoomCategory.Null) where T : TinkerneerObject
+        public static void CreateTinkerneeringObject<T>(this GameObject gobj, BepInEx.PluginInfo info, string name, string desc, RoomCategory rmcategory = RoomCategory.Null, params TinkererScrapPartCraftInfo[] acceptables) where T : TinkerneerObject
         {
             TinkerneerObject thing = gobj.AddComponent<T>();
-            thing.gameObject.name = name;
-            thing.desc = desc;
+            thing.localName = name;
+            thing.localDesc = desc;
             thing.requiredItems = acceptables;
-            thing.tinkerneerCharExclusive = tinkerneerCharExclusive;
             thing.rm = rmcategory;
             thing.Info = info;
             gobj.ConvertToPrefab(true);
-            ITM_TinkerneerWrench.TinkerneerObjectsPre.Add(thing.name, thing);
+            ITM_TinkerneerWrench.TinkerneerObjectsPre.Add(thing.localName, thing);
         }
 
         /// <summary>
@@ -1430,6 +1503,30 @@ There will be improvements and additions once new updates come out, but some cha
             method.DynamicInvoke(parameters);
             yield break;
         }
+
+        public static TinkererScrapPart CreateTinkererScrapPart(PluginInfo info, string name, Sprite sprIcon, SoundObject snd = null, int maxCount = int.MaxValue)
+        {
+            TinkererScrapPart part = ScriptableObject.CreateInstance<TinkererScrapPart>();
+            part.name = name;
+            part.sprIcon = sprIcon;
+            part.scrappedSnd = snd;
+            part.maxCount = maxCount;
+            TinkererScrapPartMetaStorage.Instance.Add(new(info, part));
+            part.MarkAsNeverUnload();
+            return part;
+        }
+
+        public static bool Contains(this List<TinkererScrapPartCraftInfo> list, TinkererScrapPart part)
+        {
+            foreach (var item in list)
+            {
+                if (item.scrappart == part)
+                    return true;
+            }
+            return false;
+        }
+
+        public static TinkererScrapPartMetaData GetMeta(this TinkererScrapPart key) => TinkererScrapPartMetaStorage.Instance.Get(key);
     }
 
     /// <summary>
@@ -1759,13 +1856,15 @@ There will be improvements and additions once new updates come out, but some cha
         public string selectedChar, charGUID;
     }
 
-    internal class PlayableCharsGame : ModdedSaveGameIOBinary
+    internal class PlayableCharsGame : ModdedSaveGameIOJson<PlayableCharsGameJSON>
     {
         public override BepInEx.PluginInfo pluginInfo => PlayableCharsPlugin.Instance.Info;
-        public static PlayableCharacter Character;
-        public static int prevSlots;
-        public static ItemObject[] backpackerBackup = new ItemObject[9];
+        public PlayableCharacter Character;
+        public int prevSlots;
+        public ItemObject[] backpackerBackup = new ItemObject[9];
+        public Dictionary<TinkererScrapPart, int> partsInBackup = new();
         public string[] ach_triggers = new string[9];
+        public bool diplomaWrenchBoosted = false;
 
         public override void Reset()
         {
@@ -1775,31 +1874,20 @@ There will be improvements and additions once new updates come out, but some cha
             var nothing = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
             for (int i = 0; i < backpackerBackup.Length; i++)
                 backpackerBackup[i] = nothing;
+            PlayableCharsPlugin.Instance.gameSave.partsInBackup = new();
             AchievementTracker.Instance?.Reset();
         }
 
         public override void Save(BinaryWriter writer)
         {
-            var data = new PlayableCharsGameJSON();
-            data.character = new(Character);
-            data.prevSlots = prevSlots;
-            for (int i = 0; i < backpackerBackup.Length; ++i)
-                data.backpackerBackup[i] = new(backpackerBackup[i]);
-            writer.Write(RijndaelEncryption.Encrypt(JsonUtility.ToJson(data), "PLAYABLECHARSGAME_" + PlayerFileManager.Instance.fileName));
-            data.character.Write(writer);
-            for (int i = 0; i < backpackerBackup.Length; ++i)
-                data.backpackerBackup[i].Write(writer);
+            base.Save(writer);
             if (Chainloader.PluginInfos.ContainsKey("skid.librarylib"))
                 AchievementTracker.Instance?.Save(writer);
         }
 
         public override void Load(BinaryReader reader)
         {
-            var data = JsonUtility.FromJson<PlayableCharsGameJSON>(RijndaelEncryption.Decrypt(reader.ReadString(), "PLAYABLECHARSGAME_" + PlayerFileManager.Instance.fileName));
-            Character = PlayableCharacterIdentifier.Read(reader).LocateObject();
-            prevSlots = data.prevSlots;
-            for (int i = 0; i < data.backpackerBackup.Length; ++i)
-                backpackerBackup[i] = ModdedItemIdentifier.Read(reader).LocateObject();
+            base.Load(reader);
             if (Chainloader.PluginInfos.ContainsKey("skid.librarylib"))
                 AchievementTracker.Instance?.Load(reader);
 
@@ -1822,6 +1910,40 @@ There will be improvements and additions once new updates come out, but some cha
             return tags.ToArray();
         }
 
+        public override PlayableCharsGameJSON GetObjectToSave()
+        {
+            var data = new PlayableCharsGameJSON();
+            data.character = new(Character);
+            data.prevSlots = prevSlots;
+            for (int i = 0; i < backpackerBackup.Length; i++)
+                data.backpackerBackup[i] = new(backpackerBackup[i]);
+            var allScraps = partsInBackup.ToList();
+            data.scrappartsCount = new int[allScraps.Count];
+            data.scrappartsBackup = new ScrapPartsIdentifier[allScraps.Count];
+            for (int i = 0; i < allScraps.Count; i++)
+            {
+                data.scrappartsCount[i] = allScraps[i].Value;
+                data.scrappartsBackup[i] = new(allScraps[i].Key);
+            }
+
+            return data;
+        }
+
+        public override void OnObjectLoaded(PlayableCharsGameJSON loadedObject)
+        {
+            Character = loadedObject.character.LocateObject();
+            prevSlots = loadedObject.prevSlots;
+            for (int i = 0; i < loadedObject.backpackerBackup.Length; ++i)
+                backpackerBackup[i] = loadedObject.backpackerBackup[i].LocateObject();
+            partsInBackup = new();
+            for (int i = 0; i < loadedObject.scrappartsBackup.Length; i++)
+                partsInBackup.Add(loadedObject.scrappartsBackup[i].GetScrapPartObject(), loadedObject.scrappartsCount[i]);
+        }
+
+        public override string SaveText() => RijndaelEncryption.Encrypt(JsonUtility.ToJson(GetObjectToSave()), "PLAYABLECHARSGAME_" + PlayerFileManager.Instance.fileName);
+
+        public override void LoadText(string toLoad) => OnObjectLoaded(JsonUtility.FromJson<PlayableCharsGameJSON>(RijndaelEncryption.Decrypt(toLoad, "PLAYABLECHARSGAME_" + PlayerFileManager.Instance.fileName)));
+
         /*public override string DisplayTags(string[] tags)
         {
             string with = "";
@@ -1843,6 +1965,8 @@ There will be improvements and additions once new updates come out, but some cha
         public PlayableCharacterIdentifier character;
         public int prevSlots;
         public ModdedItemIdentifier[] backpackerBackup = new ModdedItemIdentifier[9];
+        public int[] scrappartsCount = new int[0];
+        public ScrapPartsIdentifier[] scrappartsBackup = new ScrapPartsIdentifier[0];
     }
 
     [Serializable]
@@ -1885,6 +2009,49 @@ There will be improvements and additions once new updates come out, but some cha
             result.version = reader.ReadByte();
             result.PluginGUID = reader.ReadString();
             result.playablecharName = reader.ReadString();
+            return result;
+        }
+    }
+
+    [Serializable]
+    public struct ScrapPartsIdentifier
+    {
+        public byte version;
+
+        public string PluginGUID;
+
+        public string scrappartScriptableObjectName;
+
+        public void Write(BinaryWriter writer)
+        {
+            writer.Write(version);
+            writer.Write(PluginGUID);
+            writer.Write(scrappartScriptableObjectName);
+        }
+
+        public TinkererScrapPart GetScrapPartObject()
+        {
+            string
+                _guid = PluginGUID,
+                _name = scrappartScriptableObjectName;
+            return PlayableCharsPlugin.scrappartMetaStorage.Find(x => x.info.Metadata.GUID == _guid && x.value.name == _name).value;
+        }
+
+        public ScrapPartsIdentifier(TinkererScrapPart objct)
+        {
+            TinkererScrapPartMetaData meta = objct.GetMeta();
+            if (meta == null) throw new NullReferenceException("Scrap part: " + objct.name + " doesn't have meta! Can't create " + nameof(ScrapPartsIdentifier) + "!");
+            version = 0;
+            PluginGUID = meta.info.Metadata.GUID;
+            scrappartScriptableObjectName = objct.name;
+        }
+
+        public static ScrapPartsIdentifier Read(BinaryReader reader)
+        {
+            ScrapPartsIdentifier result = default;
+            result.version = reader.ReadByte();
+            result.PluginGUID = reader.ReadString();
+            result.scrappartScriptableObjectName = reader.ReadString();
             return result;
         }
     }

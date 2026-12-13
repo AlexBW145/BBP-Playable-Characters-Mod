@@ -52,7 +52,7 @@ internal class PlayableRandomizer : PlayableCharacterComponent
         WeightedSelection<PlayableCharacter>[] weights = new WeightedSelection<PlayableCharacter>[0];
         foreach (var character in chars)
             weights = weights.AddToArray(new() { selection = character.value, weight = 100 });
-        PlayableCharsGame.Character = WeightedSelection<PlayableCharacter>.RandomSelection(weights);
+        PlayableCharsPlugin.Instance.gameSave.Character = WeightedSelection<PlayableCharacter>.RandomSelection(weights);
 #if DEBUG
         PlayableCharsPlugin.Log.LogInfo($"Randomly selected {PlayableCharsGame.Character.name} for Player!");
 #endif

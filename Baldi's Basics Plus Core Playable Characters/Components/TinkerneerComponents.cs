@@ -1,12 +1,10 @@
-﻿using HarmonyLib;
-using MTM101BaldAPI;
+﻿using MTM101BaldAPI;
 using MTM101BaldAPI.Registers;
 using MTM101BaldAPI.Registers.Buttons;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using UnityEngine;
 
 namespace BBP_Playables.Core;
@@ -131,14 +129,13 @@ public class FakeStudentInvention : TinkerneerObject
 
 public class RealStudentInvention : TinkerneerObject
 {
-    private bool Apple = false;
+    [SerializeField] internal bool Apple = false;
     private EnvironmentController ec;
     private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
 
     public override void Create(ItemManager itm)
     {
         ec = itm.pm.ec;
-        Apple = requiredItems.Contains(ItemMetaStorage.Instance.FindByEnum(Items.Apple).value);
     }
 
     void Update()

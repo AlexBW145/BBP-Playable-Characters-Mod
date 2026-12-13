@@ -29,13 +29,7 @@ namespace BBP_Playables.Core.Patches
                 && PlayableCharacterMetaStorage.Instance.Find(x => x.value.name == "The Thinker").value.unlocked)
                 PlayableCharsPlugin.UnlockCharacter(PlayableCharsPlugin.Instance.Info, "The Backpacker");
             if (!ModdedFileManager.Instance.saveData.saveAvailable)
-            {
-                PlayableCharsGame.Character = null;
-                PlayableCharsGame.prevSlots = 5;
-                PlayableCharsGame.backpackerBackup = new ItemObject[9];
-                for (int i = 0; i < PlayableCharsGame.backpackerBackup.Length; i++)
-                    PlayableCharsGame.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
-            }
+                PlayableCharsPlugin.Instance.gameSave.Reset();
             //Debug.Log(PlayerFileManager.Instance.foundItems.ToList().FindAll(x => x == true).Count + "\n" + PlayerFileManager.Instance.foundChars.ToList().FindAll(x => x == true).Count + "\n" + PlayerFileManager.Instance.foundEvnts.ToList().FindAll(x => x == true).Count);
             /*if (___seedInput != null && ___seedInput?.transform.parent.Find("MainNew") != null) {
                 ___seedInput.transform.parent.Find("MainNew").GetComponent<StandardMenuButton>().transitionOnPress = true;
@@ -93,11 +87,7 @@ namespace BBP_Playables.Core.Patches
     {
         static void Prefix()
         {
-            PlayableCharsGame.Character = null;
-            PlayableCharsGame.prevSlots = 5;
-            PlayableCharsGame.backpackerBackup = new ItemObject[9];
-            for (int i = 0; i < PlayableCharsGame.backpackerBackup.Length; i++)
-                PlayableCharsGame.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
+            PlayableCharsPlugin.Instance.gameSave.Reset();
             PlayableCharsPlugin.UnlockCharacter(PlayableCharsPlugin.Instance.Info, "The Partygoer");
         }
     }
@@ -130,8 +120,6 @@ namespace BBP_Playables.Core.Patches
         private static FieldInfo allBackupItems = AccessTools.DeclaredField(typeof(CoreGameManager), "backupItems");
         static void Prefix(BaseGameManager __instance, ref float ___time)
         {
-            if (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", "") == "thebackpacker" && CoreGameManager.Instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
-                PlayableCharsGame.backpackerBackup = CoreGameManager.Instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
             if (CoreGameManager.Instance.currentMode == Mode.Free || __instance.levelObject == null) return;
             if (Testy && __instance is MainGameManager)
                 PlayableCharsPlugin.UnlockCharacter(PlayableCharsPlugin.Instance.Info, "The Test Subject");
@@ -185,7 +173,8 @@ namespace BBP_Playables.Core.Patches
         static void Prefix(int player, Pickup __instance)
         {
             if (CoreGameManager.Instance.currentMode == Mode.Main
-                && CoreGameManager.Instance.GetPoints(player) >= __instance.price && !__instance.free && __instance.item == PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkerneerWrench") && __instance.showDescription)
+                && CoreGameManager.Instance.GetPoints(player) >= __instance.price && !__instance.free && __instance.showDescription &&
+                __instance.item == PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkererUnlockItem"))
                 PlayableCharsPlugin.UnlockCharacter(PlayableCharsPlugin.Instance.Info, "The Tinkerneer");
         }
     }
@@ -264,6 +253,8 @@ namespace BBP_Playables.Core.Patches
             {
                 var player = __instance.GetPlayer(i);
                 player.gameObject.GetOrAddComponent<PlrPlayableCharacterVars>().Init(player);
+                if (PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted && player.gameObject.GetComponent<TinkererManagerComponent>() == null)
+                    player.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
             }
         }
         [HarmonyPatch(typeof(PlayerManager), "Start"), HarmonyPrefix, HarmonyPriority(Priority.High)]
@@ -314,9 +305,9 @@ namespace BBP_Playables.Core.Patches
                 if (!PlayableCharsPlugin.gameStarted)
                     __instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.Character.slots;
                 else
-                    __instance.itm.defaultInventorySize = PlayableCharsGame.prevSlots;
+                    __instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.gameSave.prevSlots;
                 __instance.itm.UpdateTargetInventorySize();
-                PlayableCharsGame.prevSlots = __instance.itm.defaultInventorySize;
+                PlayableCharsPlugin.Instance.gameSave.prevSlots = __instance.itm.defaultInventorySize;
                 if (!PlayableCharsPlugin.gameStarted)
                     for (int i = 0; i < PlayableCharsPlugin.Instance.Character.startingItems.Length; i++)
                         __instance.itm.SetItem(PlayableCharsPlugin.Instance.Character.startingItems[i], i);
@@ -336,16 +327,26 @@ namespace BBP_Playables.Core.Patches
                 __instance.itm.selectedItem = 0;
             PlayableCharsPlugin.gameStarted = true;
             __instance.itm.UpdateItems();
-            if (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", "") != "thebackpacker" && PlayableCharsGame.backpackerBackup.Any(x => x.itemType != Items.None))
-                for (int i = 0; i < PlayableCharsGame.backpackerBackup.Length; i++)
-                    PlayableCharsGame.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
+            if (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", "") != "thebackpacker" && PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Any(x => x.itemType != Items.None))
+                for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
+                    PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
         }
 
-        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.SaveAndQuit)), HarmonyPrefix]
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.Save)), HarmonyPrefix]
         static void SaveBackupBackpack(CoreGameManager __instance)
         {
             if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
-                PlayableCharsGame.backpackerBackup = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
+                PlayableCharsPlugin.Instance.gameSave.backpackerBackup = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
+            else if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
+                PlayableCharsPlugin.Instance.gameSave.partsInBackup = __instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv;
+        }
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.BackupPlayers)), HarmonyPostfix]
+        static void BackupBackupBackpack(CoreGameManager __instance)
+        {
+            if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
+                PlayableCharsPlugin.Instance.gameSave.backpackerBackup = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
+            else if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
+                PlayableCharsPlugin.Instance.gameSave.partsInBackup = __instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv;
         }
 
         [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.RemoveItem)), HarmonyPriority(Priority.HigherThanNormal), HarmonyPrefix] // I don't like you.
