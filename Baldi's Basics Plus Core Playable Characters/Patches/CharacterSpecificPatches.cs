@@ -481,14 +481,18 @@ internal static class SpecialItemObjectPatches
     internal static Material
         defaultPickupMat,
         defaultUIMat;
-    [HarmonyPatch(typeof(Pickup), nameof(Pickup.Start))]
-    [HarmonyPatch(typeof(Pickup), nameof(Pickup.AssignItem))]
-    [HarmonyPostfix]
-    private static void AssignSpecial(Pickup __instance, SpriteRenderer ___itemSprite)
+    [HarmonyPatch(typeof(Pickup), nameof(Pickup.Start)), HarmonyPostfix]
+    private static void StartSpecial(Pickup __instance, SpriteRenderer ___itemSprite)
     {
         if (HackOMatic.IsMaticButton(__instance.item))
             ___itemSprite.material = HackOMatic.GetMatchingMaticButtonGuide(__instance.item).Item1;
-        else if (___itemSprite.material.mainTexture == HackOMatic.GuideMaticLarge.mainTexture)
+    }
+    [HarmonyPatch(typeof(Pickup), nameof(Pickup.AssignItem)), HarmonyPrefix]
+    private static void AssignSpecial(ItemObject item, Pickup __instance, SpriteRenderer ___itemSprite)
+    {
+        if (HackOMatic.IsMaticButton(item))
+            ___itemSprite.material = HackOMatic.GetMatchingMaticButtonGuide(item).Item1;
+        else if (___itemSprite.material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticLarge.GetTexture("_ColorGuide"))
             ___itemSprite.material = defaultPickupMat;
     }
     [HarmonyPatch(typeof(ItemSlotsManager), nameof(ItemSlotsManager.CollectItem))]
@@ -503,9 +507,9 @@ internal static class SpecialItemObjectPatches
         }
         else
         {
-            if (___itemIcon[slot].material.mainTexture == HackOMatic.GuideMaticSmall.mainTexture)
+            if (___itemIcon[slot].material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticSmall.GetTexture("_ColorGuide"))
                 ___itemIcon[slot].material = defaultUIMat;
-            if (___itemSliderImage[slot].material.mainTexture == HackOMatic.GuideMaticSmall.mainTexture)
+            if (___itemSliderImage[slot].material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticSmall.GetTexture("_ColorGuide"))
                 ___itemSliderImage[slot].material = defaultUIMat;
         }
     }
