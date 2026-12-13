@@ -223,7 +223,7 @@ public class MathMachineRegen : TinkerneerObject
     }
 }
 
-public class HackOMatic : TinkerneerObject
+public class HackOMatic : TinkerneerObject // Suggested by Bendabest19
 {
     [SerializeField] internal ItemObject itemobjectPre;
     private GameButtonBase buttonTarget;
@@ -249,7 +249,7 @@ public class HackOMatic : TinkerneerObject
         if (Physics.Raycast(pm.transform.position, CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward, out var hit, pm.pc.Reach, pm.pc.ClickLayers))
         {
             var clickable = hit.transform.GetComponent<GameButtonBase>();
-            if (clickable != null && !AttachedMatics.ContainsValue(clickable))
+            if (clickable != null && clickable.transform.parent?.GetComponent<Tile>() != null && !AttachedMatics.ContainsValue(clickable))
             {
                 button = clickable;
                 return true;
@@ -302,7 +302,7 @@ public class HackOMatic : TinkerneerObject
         toCleanup = new Tuple<Item, ItemObject>(item, itemobject);
         AttachedMatics.Add(this, buttonTarget);
         transform.localRotation = buttonTarget.transform.localRotation;
-        transform.localPosition += (Vector3.down * 5f); //+ (transform.forward * 0.5f);
+        transform.position = buttonTarget.transform.position;
     }
 
     internal void Press(PlayerManager pm)
@@ -314,13 +314,21 @@ public class HackOMatic : TinkerneerObject
     private void OnDestroy()
     {
         if (toCleanup == null) return;
-        for (int i = 0; i < CoreGameManager.Instance.setPlayers; i++)
+        if (CoreGameManager.Instance != null)
         {
-            var itm = CoreGameManager.Instance.GetPlayer(i).itm;
-            for (int j = 0; j <= itm.maxItem; j++)
+            for (int i = 0; i < CoreGameManager.Instance.setPlayers; i++)
             {
-                if (itm.items[i] == toCleanup.Item2)
-                    itm.RemoveItem(i);
+                var itm = CoreGameManager.Instance.GetPlayer(i).itm;
+                for (int j = 0; j < itm.items.Length; j++)
+                {
+                    if (itm.items[j] == toCleanup.Item2)
+                        itm.RemoveItem(j);
+                }
+            }
+            for (int j = 0; j < CoreGameManager.Instance.currentLockerItems.Length; j++)
+            {
+                if (CoreGameManager.Instance.currentLockerItems[j] == toCleanup.Item2)
+                    CoreGameManager.Instance.currentLockerItems[j] = CoreGameManager.Instance.NoneItem;
             }
         }
         Destroy(renderer.material);
