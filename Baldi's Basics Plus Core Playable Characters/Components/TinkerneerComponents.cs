@@ -295,8 +295,8 @@ public class HackOMatic : TinkerneerObject
         Material
             large = Instantiate(GuideMaticLarge),
             small = Instantiate(GuideMaticSmall);
-        large.SetColor(setColor);
-        small.SetColor(setColor);
+        large.SetColor("_Color", setColor);
+        small.SetColor("_Color", setColor + new Color(0f, 0f, 0f, 1f));
         MaticsToGuide.Add(itemobject, (large, small));
         itm.AddItem(itemobject);
         toCleanup = new Tuple<Item, ItemObject>(item, itemobject);

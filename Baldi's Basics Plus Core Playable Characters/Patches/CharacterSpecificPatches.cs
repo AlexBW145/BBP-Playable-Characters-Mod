@@ -497,8 +497,9 @@ internal static class SpecialItemObjectPatches
     {
         if (HackOMatic.IsMaticButton(item))
         {
-            ___itemIcon[slot].material = HackOMatic.GetMatchingMaticButtonGuide(item).Item2;
-            ___itemSliderImage[slot].material = HackOMatic.GetMatchingMaticButtonGuide(item).Item2;
+            var mat = HackOMatic.GetMatchingMaticButtonGuide(item).Item2;
+            ___itemIcon[slot].material = mat;
+            ___itemSliderImage[slot].material = mat;
         }
         else
         {
@@ -507,5 +508,12 @@ internal static class SpecialItemObjectPatches
             if (___itemSliderImage[slot].material.mainTexture == HackOMatic.GuideMaticSmall.mainTexture)
                 ___itemSliderImage[slot].material = defaultUIMat;
         }
+    }
+    [HarmonyPatch(typeof(AdditiveSceneManager), "LoadScene"), HarmonyPrefix]
+    private static void RemoveAllStoredButtons(AdditiveSceneManager __instance)
+    {
+        if (__instance.Busy) return;
+        foreach (var hack in GameObject.FindObjectsOfType<HackOMatic>(false))
+            GameObject.Destroy(hack.gameObject);
     }
 }
