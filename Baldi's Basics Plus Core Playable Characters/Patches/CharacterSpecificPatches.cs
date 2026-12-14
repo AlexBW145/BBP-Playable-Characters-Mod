@@ -492,11 +492,10 @@ internal static class SpecialItemObjectPatches
     {
         if (HackOMatic.IsMaticButton(item))
             ___itemSprite.material = HackOMatic.GetMatchingMaticButtonGuide(item).Item1;
-        else if (___itemSprite.material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticLarge.GetTexture("_ColorGuide"))
+        else if (HackOMatic.IsMaticButton(__instance.item))
             ___itemSprite.material = defaultPickupMat;
     }
-    [HarmonyPatch(typeof(ItemSlotsManager), nameof(ItemSlotsManager.CollectItem))]
-    [HarmonyPrefix]
+    [HarmonyPatch(typeof(ItemSlotsManager), nameof(ItemSlotsManager.CollectItem)), HarmonyPrefix]
     private static void AssignSpecialUI(int slot, ItemObject item, Image[] ___itemIcon, Image[] ___itemSliderImage)
     {
         if (HackOMatic.IsMaticButton(item))
@@ -507,11 +506,18 @@ internal static class SpecialItemObjectPatches
         }
         else
         {
-            if (___itemIcon[slot].material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticSmall.GetTexture("_ColorGuide"))
+            Sprite spr = PlayableCharsPlugin.assetMan.Get<Sprite>("Items/HackOMatic_Small");
+            if (___itemIcon[slot].sprite == spr)
                 ___itemIcon[slot].material = defaultUIMat;
-            if (___itemSliderImage[slot].material.GetTexture("_ColorGuide") == HackOMatic.GuideMaticSmall.GetTexture("_ColorGuide"))
+            if (___itemSliderImage[slot].sprite == spr)
                 ___itemSliderImage[slot].material = defaultUIMat;
         }
+    }
+    [HarmonyPatch(typeof(ItemSlotsManager), nameof(ItemSlotsManager.LoseItem)), HarmonyPostfix]
+    private static void ReassignMaterialUI(int slot, Image[] ___itemIcon, Image[] ___itemSliderImage)
+    {
+        ___itemIcon[slot].material = defaultUIMat;
+        ___itemSliderImage[slot].material = defaultUIMat;
     }
     [HarmonyPatch(typeof(AdditiveSceneManager), "LoadScene"), HarmonyPrefix]
     private static void RemoveAllStoredButtons(AdditiveSceneManager __instance)

@@ -39,13 +39,21 @@ public class ITM_TinkerneerWrench : Item
     {
         this.pm = pm;
         var manager = pm.GetComponent<TinkererManagerComponent>();
+        if (manager == null)
+        {
+            CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
+            Destroy(gameObject);
+            return false;
+        }
         if (Physics.Raycast(pm.transform.position, CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward, out var hit, pm.pc.Reach, pm.pc.ClickLayers))
         {
             Pickup pickup = hit.transform.GetComponent<Pickup>();
-            if (pickup != null)
+            if (pickup != null && pickup.free && pickup.transform.GetComponentInParent<StorageLocker>() == null)
             {
                 if (!manager.SalvageToInventory(pickup))
                     CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
+                else if (pickup.showDescription)
+                    CoreGameManager.Instance.GetHud(pm.playerNumber).CloseTooltip();
                 Destroy(gameObject);
                 return false;
             }
@@ -93,12 +101,12 @@ public class ITM_TinkerneerWrench : Item
 
     private bool HasRequiredItems(TinkererManagerComponent man, List<TinkererScrapPartCraftInfo> items)
     {
-        foreach (var item in man.partsInInv)
+        foreach (var item in items)
         {
-            if (items.Contains(item.Key))
+            if (man.partsInInv.ContainsKey(item.scrappart))
             {
-                var part = items.Find(x => x.scrappart == item.Key);
-                if (!(item.Value >= part.craftamount))
+                var count = man.partsInInv[item.scrappart];
+                if (!(count >= item.craftamount))
                     return false;
                 continue;
             }
@@ -196,6 +204,6 @@ public class TinkererScrapPart : ScriptableObject
     public SoundObject scrappedSnd;
     public int maxCount = int.MaxValue;
 
-    public List<Items> specificItems;
-    public List<string> specificTags;
+    public List<Items> specificItems = new();
+    public List<string> specificTags = new();
 }

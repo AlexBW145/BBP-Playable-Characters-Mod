@@ -53,19 +53,30 @@ public class TinkererManagerComponent : PlayableCharacterComponent
     public bool SalvageToInventory(Pickup pickup)
     {
         var storage = TinkererScrapPartMetaStorage.Instance;
-        var scrapsToSalvage = storage.FindAllByItem(false, pickup.item.itemType);
-        if (scrapsToSalvage.Length != 0)
+        var scrapsToSalvage = new List<TinkererScrapPartMetaData>();
+        scrapsToSalvage.AddRange(storage.FindAllByItems(false, pickup.item.itemType));
+        var meta = pickup.item.GetMeta();
+        if (meta != null)
+            scrapsToSalvage.AddRange(storage.FindAllByMetaTags(false, meta.tags.ToArray()));
+        if (scrapsToSalvage.Count != 0)
         {
             foreach (var salvaged in scrapsToSalvage)
             {
                 if (!partsInInv.ContainsKey(salvaged.value))
                     partsInInv.Add(salvaged.value, 0);
                 var calculated = partsInInv[salvaged.value];
-                calculated += Mathf.CeilToInt(pickup.item.value / salvaged.value.maxCount);
+                calculated += Mathf.CeilToInt((float)pickup.item.value / (float)salvaged.value.maxCount);
+                if (calculated > salvaged.value.maxCount)
+                    calculated = salvaged.value.maxCount;
                 partsInInv[salvaged.value] = calculated; // I don't think dictionaries can use += and other math operators for this.
 
                 if (salvaged.value.scrappedSnd != null)
-                    CoreGameManager.Instance.audMan.PlaySingle(salvaged.value.scrappedSnd, 1f / scrapsToSalvage.Length);
+                    CoreGameManager.Instance.audMan.PlaySingle(salvaged.value.scrappedSnd, 1f / scrapsToSalvage.Count);
+            }
+            if (!pickup.repeatable)
+            {
+                pickup.AssignItem(CoreGameManager.Instance.NoneItem);
+                pickup.Hide(true);
             }
             return true;
         }
@@ -102,7 +113,7 @@ public class TinkererScrapPartMetaStorage
     public TinkererScrapPartMetaData Get(TinkererScrapPart key) => metas.GetValueSafe(key);
     public virtual bool Remove(TinkererScrapPart toRemove) => metas.Remove(toRemove);
 
-    public TinkererScrapPartMetaData FindByItem(bool matchAll, params Items[] items) => Find(x =>
+    public TinkererScrapPartMetaData FindByItems(bool matchAll, params Items[] items) => Find(x =>
     {
         if (!matchAll)
         {
@@ -120,7 +131,7 @@ public class TinkererScrapPartMetaStorage
 
         return true;
     });
-    public TinkererScrapPartMetaData[] FindAllByItem(bool matchAll, params Items[] items) => FindAll(x =>
+    public TinkererScrapPartMetaData[] FindAllByItems(bool matchAll, params Items[] items) => FindAll(x =>
     {
         if (!matchAll)
         {
@@ -138,7 +149,7 @@ public class TinkererScrapPartMetaStorage
 
         return true;
     });
-    public TinkererScrapPartMetaData FindByMetaTag(bool matchAll, params string[] tags) => Find(x =>
+    public TinkererScrapPartMetaData FindByMetaTags(bool matchAll, params string[] tags) => Find(x =>
     {
         if (!matchAll)
         {
@@ -156,7 +167,7 @@ public class TinkererScrapPartMetaStorage
 
         return true;
     });
-    public TinkererScrapPartMetaData[] FindByAllMetaTag(bool matchAll, params string[] tags) => FindAll(x =>
+    public TinkererScrapPartMetaData[] FindAllByMetaTags(bool matchAll, params string[] tags) => FindAll(x =>
     {
         if (!matchAll)
         {

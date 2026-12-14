@@ -45,13 +45,13 @@ namespace BBP_Playables.Core
         public static TinkererScrapPartMetaStorage scrappartMetaStorage { get; private set; } = new TinkererScrapPartMetaStorage();
         internal static bool gameStarted = false;
 
-        public static AssetManager assetMan = new AssetManager();
+        public static readonly AssetManager assetMan = new AssetManager();
         public static bool IsRandom => Instance?.extraSave?.Item1.componentType == typeof(PlayableRandomizer);
         internal bool unlockedCylnLoon { get; private set; } = false;
         private static SoundObject NewCharacterUnlocked => assetMan.Get<SoundObject>("Music/NewPlayerUnlocked");
         private static PlayableUnlockedUI PlayableUnlockedUI => assetMan.Get<PlayableUnlockedUI>("UnlockedCharacterUI");
         public PlayableCharacter Character => gameSave.Character;
-        internal PlayableCharsGame gameSave = new PlayableCharsGame();
+        internal readonly PlayableCharsGame gameSave = new PlayableCharsGame();
         internal Tuple<PlayableCharacter> extraSave;
 
         public static ManualLogSource Log = new ManualLogSource("Playable Characters Mod Log");
@@ -66,7 +66,7 @@ namespace BBP_Playables.Core
          * Troublemaker is barely done
          * Thinker is done
          * Backpacker is done
-         * Tinkerneer is very not done
+         * Tinkerneer is in refresh work
          * Test Subject is done
          * Speedrunner is done
          */
@@ -1144,7 +1144,7 @@ There will be improvements and additions once new updates come out, but some cha
                 //.SeparatePrefab()
                 .Build();
             //backpacker.prefab.gameObject.GetComponent<CapsuleCollider>().radius = 2.5f;
-            var tails = new PlayableCharacterBuilder<PlayableCharacterComponent>(Info, false)
+            var tails = new PlayableCharacterBuilder<TinkererManagerComponent>(Info, false)
                 .SetNameAndDesc("The Tinkerneer", "Desc_Tinkerneer")
                 .SetPortrait(assetMan.Get<Sprite>("Portrait/Tinkerneer"))
                 .SetStats(s: 6, w: 18f, r: 28f, sd: 18f, sr: 28f, maxslots: 8)
@@ -1514,16 +1514,6 @@ There will be improvements and additions once new updates come out, but some cha
             TinkererScrapPartMetaStorage.Instance.Add(new(info, part));
             part.MarkAsNeverUnload();
             return part;
-        }
-
-        public static bool Contains(this List<TinkererScrapPartCraftInfo> list, TinkererScrapPart part)
-        {
-            foreach (var item in list)
-            {
-                if (item.scrappart == part)
-                    return true;
-            }
-            return false;
         }
 
         public static TinkererScrapPartMetaData GetMeta(this TinkererScrapPart key) => TinkererScrapPartMetaStorage.Instance.Get(key);
