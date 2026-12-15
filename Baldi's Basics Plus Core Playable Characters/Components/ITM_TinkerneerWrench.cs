@@ -20,9 +20,7 @@ public class ITM_TinkererUnlock : Item
     }
     public override void PostUse(PlayerManager pm)
     {
-        if (pm.itm.InventoryFull() && pm.pc.clickedThisFrame?.GetComponent<Pickup>() != null)
-            pm.itm.AddItem(wrench, pm.pc.clickedThisFrame.GetComponent<Pickup>());
-        else
+        if (!pm.itm.InventoryFull())
             pm.itm.AddItem(wrench);
         Destroy(gameObject);
     }

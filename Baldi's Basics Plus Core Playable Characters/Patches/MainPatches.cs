@@ -172,6 +172,19 @@ namespace BBP_Playables.Core.Patches
     {
         static void Prefix(int player, Pickup __instance)
         {
+            if (__instance.item == PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkererUnlockItem") && CoreGameManager.Instance.GetPlayer(player).itm.InventoryFull())
+            {
+                void OnCollectDiploma(Pickup pickup, int _player)
+                {
+                    __instance.OnItemCollected -= OnCollectDiploma;
+                    __instance.Hide(false);
+                    __instance.AssignItem(PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkerneerWrench"));
+                    __instance.Collect(_player);
+                }
+                __instance.OnItemCollected += OnCollectDiploma;
+
+
+            }
             if (CoreGameManager.Instance.currentMode == Mode.Main
                 && CoreGameManager.Instance.GetPoints(player) >= __instance.price && !__instance.free && __instance.showDescription &&
                 __instance.item == PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkererUnlockItem"))

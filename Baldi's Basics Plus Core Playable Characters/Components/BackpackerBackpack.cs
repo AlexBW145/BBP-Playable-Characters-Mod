@@ -10,10 +10,9 @@ namespace BBP_Playables.Core;
 
 public class ITM_BackpackerBackpack : Item
 {
-    public BackpackerBackpack backpack;
     public override bool Use(PlayerManager pm)
     {
-        backpack = pm.gameObject.GetComponent<BackpackerBackpack>();
+        BackpackerBackpack backpack = pm.gameObject.GetComponent<BackpackerBackpack>();
         if (backpack != null)
             backpack.Open();
         Destroy(gameObject);
@@ -37,7 +36,9 @@ public class BackpackerBackpack : PlayableCharacterComponent
             pm.GetMovementStatModifier().AddModifier("runSpeed", modifier);
         }
     }
-    private static readonly FieldInfo restoreItmsOnSpawn = AccessTools.DeclaredField(typeof(CoreGameManager), "restoreItemsOnSpawn");
+    private static readonly FieldInfo 
+        restoreItmsOnSpawn = AccessTools.DeclaredField(typeof(CoreGameManager), "restoreItemsOnSpawn"),
+        _slotLocked = AccessTools.DeclaredField(typeof(ItemManager), "slotLocked");
     public override void Initialize()
     {
         base.Initialize();
@@ -70,6 +71,87 @@ public class BackpackerBackpack : PlayableCharacterComponent
         else
         {
             CoreGameManager.Instance.audMan.PlaySingle(Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "GrappleLaunch"));
+        }
+    }
+
+    public bool BackpackFull()
+    {
+        for (int i = 0; i <= pm.itm.maxItem; i++)
+        {
+            if (items[i].itemType == Items.None)
+                return false;
+        }
+
+        return true;
+    }
+
+    public void AddItem(ItemObject item)
+    {
+        if (pm.itm.maxItem < 0) return;
+
+        for (int i = 0; i <= pm.itm.maxItem; i++)
+        {
+            if (items[i].itemType == Items.None)
+            {
+                items[i] = item;
+                break;
+            }
+        }
+        CoreGameManager.Instance.GetHud(pm.playerNumber).inventory.CollectItem(pm.itm.maxItem, item);
+    }
+
+    public void Remove(Items itemToRemove)
+    {
+        for (int i = 0; i <= pm.itm.maxItem; i++)
+        {
+            if (items[i].itemType == itemToRemove)
+            {
+                CoreGameManager.Instance.GetHud(pm.playerNumber).inventory.LoseItem(pm.itm.maxItem, items[i]);
+                RemoveItem(i);
+                break;
+            }
+        }
+    }
+
+    public void RemoveItem(int val)
+    {
+        CoreGameManager.Instance.GetHud(pm.playerNumber).inventory.LoseItem(pm.itm.maxItem, items[val]);
+        items[val] = pm.itm.nothing;
+    }
+
+    public bool Has(Items desiredItem)
+    {
+        for (int i = 0; i <= pm.itm.maxItem; i++)
+        {
+            if (items[i].itemType == desiredItem)
+                return true;
+        }
+
+        return false;
+    }
+
+    public bool HasItem()
+    {
+        bool[] slotLocked = (bool[])_slotLocked.GetValue(pm.itm);
+        for (int i = 0; i <= pm.itm.maxItem; i++)
+        {
+            if (items[i] != pm.itm.nothing && !slotLocked[i])
+                return true;
+        }
+
+        return false;
+    }
+
+    public void RemoveRandomItem()
+    {
+        bool[] slotLocked = (bool[])_slotLocked.GetValue(pm.itm);
+        if (HasItem())
+        {
+            int num = Random.Range(0, pm.itm.maxItem + 1);
+            while (items[num] == pm.itm.nothing && !slotLocked[num])
+                num = Random.Range(0, pm.itm.maxItem + 1);
+
+            RemoveItem(num);
         }
     }
 

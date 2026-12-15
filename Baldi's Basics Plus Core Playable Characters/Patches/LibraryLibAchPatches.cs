@@ -27,7 +27,7 @@ internal static class LibraryLibAchPatches
     [HarmonyPatch(typeof(BackpackerBackpack), "Update"), HarmonyPostfix]
     private static void TooMuchAndLock(PlayerManager ___pm, ValueModifier ___modifier)
     {
-        if (___pm != null && !BaseGameManager.Instance.InPitstop())
+        if (___pm != null && BaseGameManager.Instance?.InPitstop() != true)
         {
             if (___modifier.multiplier <= 0.75f && !AchievementTracker.Instance.HasTrigger((int)AchievementTracker.AchievementTrigger.ANTIHOARDING_FAILED))
                 AchievementTracker.Instance?.RegisterTrigger((int)AchievementTracker.AchievementTrigger.ANTIHOARDING_FAILED);

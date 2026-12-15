@@ -179,8 +179,9 @@ class TestSubjectExtra
 }
 
 [HarmonyPatch]
-class BackpackerNPCPatches
+internal class BackpackerPatches
 {
+#if false
     [HarmonyPatch(typeof(Baldi_Chase), nameof(Baldi_Chase.OnStateTriggerStay)), HarmonyPrefix]
     static bool AppleFromBackpack(Collider other, ref Baldi ___baldi)
     {
@@ -192,9 +193,7 @@ class BackpackerNPCPatches
                 BackpackerBackpack component = other.GetComponent<BackpackerBackpack>();
                 if (component != null && component.items.ToList().Exists(x => x.itemType == Items.Apple))
                 {
-                    List<ItemObject> listItem = component.items.ToList();
-                    listItem[listItem.FindIndex(x => x.itemType == Items.Apple)] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
-                    component.items = [..listItem];
+                    component.Remove(Items.Apple);
                     ___baldi.TakeApple();
                     return false;
                 }
@@ -202,8 +201,9 @@ class BackpackerNPCPatches
         }
         return true;
     }
+#endif
     [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.RemoveItemSlot)), HarmonyPrefix]
-    static void ShrinkingPatch(int val, ItemManager __instance)
+    private static void ShrinkingPatch(int val, ItemManager __instance)
     {
         var backpack = __instance.gameObject.GetComponent<BackpackerBackpack>();
         if (backpack == null) return;
@@ -211,6 +211,86 @@ class BackpackerNPCPatches
             backpack.items[i] = backpack.items[i + 1];
 
         backpack.items[__instance.maxItem] = __instance.nothing;
+    }
+    [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.AddItem), [typeof(ItemObject)]), HarmonyPrefix]
+    private static bool CollectToBackpack(ItemObject item, ItemManager __instance)
+    {
+        if (__instance.maxItem < 0) return true;
+        BackpackerBackpack component = __instance.GetComponent<BackpackerBackpack>();
+        if (component == null) return true;
+        int num = 0;
+        for (int i = 0; i <= __instance.maxItem; i++)
+        {
+            if (__instance.items[i].itemType == Items.None)
+                return true;
+        }
+
+        if (!component.BackpackFull())
+        {
+            component.AddItem(item);
+            CoreGameManager.Instance.GetHud(__instance.pm.playerNumber).inventory.CollectItem(__instance.pm.itm.maxItem, item);
+            return false;
+        }
+        return true;
+    }
+    [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.InventoryFull)), HarmonyPostfix]
+    private static void BackpackFullPatch(ItemManager __instance, ref bool __result)
+    {
+        BackpackerBackpack component = __instance.GetComponent<BackpackerBackpack>();
+        if (component == null || __result == false) return;
+        __result = component.BackpackFull();
+    }
+    [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.Has)), HarmonyPostfix]
+    private static void BackpackHasItem(Items desiredItem, ItemManager __instance, ref bool __result)
+    {
+        BackpackerBackpack component = __instance.GetComponent<BackpackerBackpack>();
+        if (component == null || __result == true) return;
+        __result = component.Has(desiredItem);
+    }
+    [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.Remove)), HarmonyPostfix]
+    private static void RemoveFromBackpack(Items itemToRemove, ItemManager __instance)
+    {
+        BackpackerBackpack component = __instance.GetComponent<BackpackerBackpack>();
+        if (component == null) return;
+        for (int i = 0; i <= __instance.maxItem; i++)
+        {
+            if (__instance.items[i].itemType == itemToRemove)
+                return;
+        }
+        component.Remove(itemToRemove);
+    }
+    [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.RemoveRandomItem)), HarmonyPrefix]
+    private static bool RemoveRandomFromBackpack(ItemManager __instance)
+    {
+        BackpackerBackpack component = __instance.GetComponent<BackpackerBackpack>();
+        if (component == null) return true;
+        if (!__instance.HasItem() && component.HasItem())
+        {
+            component.RemoveRandomItem();
+            return false;
+        }
+        return true;
+    }
+    [HarmonyPatch(typeof(Bully), nameof(Bully.StealItem)), HarmonyPrefix]
+    private static bool BackpackerFixBully(PlayerManager pm, Bully __instance, ref List<int> ___slotsToSteal, List<Items> ___itemsToReject, AudioManager ___audMan, SoundObject[] ___takeouts)
+    {
+        BackpackerBackpack component = pm.GetComponent<BackpackerBackpack>();
+        if (component == null) return true;
+        ___slotsToSteal.Clear();
+        for (int i = 0; i < 6; i++)
+        {
+            if (!___itemsToReject.Contains(component.items[i].itemType))
+                ___slotsToSteal.Add(i);
+        }
+
+        if (___slotsToSteal.Count > 0)
+        {
+            component.RemoveItem(___slotsToSteal[UnityEngine.Random.Range(0, ___slotsToSteal.Count)]);
+            __instance.Hide();
+            ___audMan.PlaySingle(___takeouts[UnityEngine.Random.Range(0, ___takeouts.Length)]);
+            return false;
+        }
+        return true;
     }
 }
 
