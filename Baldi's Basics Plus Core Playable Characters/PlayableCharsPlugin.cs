@@ -188,6 +188,22 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "ThinkerFastThinking.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "ThinkerSmarterSolve.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "UpgradeIcons", "OpuntiaPhotosynthesisBoost.png"),
+
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "AppleJunkIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "ClothingScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "EmptyDrinkIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "GlassFragsIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "JunkFoodScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "PadlockScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "PlasticScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "QuarterScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "RubberScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "SharpScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "SoundScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "TechScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "TeleporterScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "WoodScrapIcon.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one / 2f, 1f, "Texture2D", "Inventions", "ScrapParts", "ZestyJunkIcon.png"),
             ],
             [
                 "Portrait/Placeholder",
@@ -237,7 +253,23 @@ There will be improvements and additions once new updates come out, but some cha
                 "Stickers/TimeBender",
                 "Stickers/FasterThinking",
                 "Stickers/SmarterCogs",
-                "Stickers/SolarStorage"
+                "Stickers/SolarStorage",
+
+                "ScrapParts/Apple",
+                "ScrapParts/Clothing",
+                "ScrapParts/EmptyDrink",
+                "ScrapParts/GlassFrags",
+                "ScrapParts/JunkFood",
+                "ScrapParts/Padlock",
+                "ScrapParts/Plastic",
+                "ScrapParts/Quarter",
+                "ScrapParts/Rubber",
+                "ScrapParts/Sharp",
+                "ScrapParts/Sound",
+                "ScrapParts/Tech",
+                "ScrapParts/TeleporterFrags",
+                "ScrapParts/WoodParts",
+                "ScrapParts/ZestyJunk"
             ]);
             var mgssubtitle = new Color(0f, 0.33203125f, 0.99609375f);
             assetMan.AddRange<SoundObject>([
@@ -454,13 +486,13 @@ There will be improvements and additions once new updates come out, but some cha
             pavement.GetComponentInChildren<MeshRenderer>(true).material = pavementMat;
             pavement.GetComponentInChildren<MeshRenderer>(true).transform.localScale = new(8f, 8f, 1f);
             var rooms = Resources.FindObjectsOfTypeAll<RoomAsset>().Where(rm => rm.roomFunctionContainer == playgroundPre && rm.IsPrefab());
-            var questRooms = new List<RoomAsset>();
+            var questRooms = new Dictionary<RoomAsset, RoomAsset>();
             foreach (var room in rooms)
             {
                 var questRoom = Instantiate(room);
                 ((UnityEngine.Object)questRoom).name = $"{((UnityEngine.Object)room).name}_OpuntiaQuest";
                 questRoom.roomFunctionContainer = playgroundQuestEdition;
-                questRooms.Add(questRoom);
+                questRooms.Add(room, questRoom);
             }
 
             yield return "Creating specific character stuff";
@@ -789,7 +821,7 @@ There will be improvements and additions once new updates come out, but some cha
 #else
             #region UISETUP
             var uiMat = AssetFinder.FindOfTypeWithName<Material>("UI_AsSprite", true);
-            var craftHUD = wrench.hudPre.gameObject.AddComponent<TinkererCraftHUD>();
+            var craftHUD = wrench.hudPre.gameObject.AddComponent<TinkererCraftHUD>(); // I see you readers, I blueprinted on Unity Editor and then recreate the creation on code.
             int uiLayer = LayerMask.NameToLayer("UI");
             var baseImage = new GameObject("Base", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
             baseImage.SetParent(craftHUD.transform, false);
@@ -1126,21 +1158,21 @@ ItemSlotLeft/ItemSlotRight to Select";
             ];
             #region INVENTIONS
             TinkererScrapPart defaultScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "NullScrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true)),
-                foodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Junk Food", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
-                drinkScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Empty Canister", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
-                zestyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Zesty Bar Part", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
-                techScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Scrap Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
-                soundScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Audio Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 18),
-                teleporterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Teleporter Frag", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
-                bootsScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Clothing Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99),
-                stretchyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Rubber Scrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 64),
-                sharpScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Sharp Frags", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 9),
-                plasticScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Plastic Parts", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 32),
-                quarterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Shiny Quarter", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 25),
-                padlockScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Padlock", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 5),
-                appleScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Used Up Apple", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 5),
-                glassScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Glass Frags", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 32),
-                woodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Wood Parts", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true), maxCount: 99);
+                foodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Junk Food", assetMan.Get<Sprite>("ScrapParts/JunkFood"), maxCount: 99),
+                drinkScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Empty Canister", assetMan.Get<Sprite>("ScrapParts/EmptyDrink"), maxCount: 99),
+                zestyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Zesty Bar Part", assetMan.Get<Sprite>("ScrapParts/ZestyJunk"), maxCount: 9),
+                techScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Scrap Scrap", assetMan.Get<Sprite>("ScrapParts/Tech"), maxCount: 99),
+                soundScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Audio Scrap", assetMan.Get<Sprite>("ScrapParts/Sound"), maxCount: 18),
+                teleporterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Teleporter Frag", assetMan.Get<Sprite>("ScrapParts/TeleporterFrags"), maxCount: 9),
+                bootsScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Clothing Scrap", assetMan.Get<Sprite>("ScrapParts/Clothing"), maxCount: 99),
+                stretchyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Rubber Scrap", assetMan.Get<Sprite>("ScrapParts/Rubber"), maxCount: 64),
+                sharpScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Sharp Frags", assetMan.Get<Sprite>("ScrapParts/Sharp"), maxCount: 9),
+                plasticScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Plastic Parts", assetMan.Get<Sprite>("ScrapParts/Plastic"), maxCount: 32),
+                quarterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Shiny Quarter", assetMan.Get<Sprite>("ScrapParts/Quarter"), maxCount: 25),
+                padlockScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Padlock", assetMan.Get<Sprite>("ScrapParts/Padlock"), maxCount: 5),
+                appleScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Used Up Apple", assetMan.Get<Sprite>("ScrapParts/Apple"), maxCount: 5),
+                glassScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Glass Frags", assetMan.Get<Sprite>("ScrapParts/GlassFrags"), maxCount: 32),
+                woodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Wood Parts", assetMan.Get<Sprite>("ScrapParts/WoodParts"), maxCount: 99);
             foodScrap.nameKey = "ScrpPart_Food"; foodScrap.descKey = "ScrpPartDesc_Food"; foodScrap.specificTags = ["food"];
             drinkScrap.nameKey = "ScrpPart_Drink"; drinkScrap.descKey = "ScrpPartDesc_Drink"; drinkScrap.specificTags = ["drink"];
             zestyScrap.nameKey = "ScrpPart_ZestyBar"; zestyScrap.descKey = "ScrpPartDesc_ZestyBar"; zestyScrap.specificItems = [Items.ZestyBar];
@@ -1164,7 +1196,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             //Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "Table_Test"), Vector3.down * 5f, default(Quaternion), testInvention.transform);
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Last(x => x.name == "TapePlayer" && x.IsPrefab()).transform.GetComponentInChildren<SpriteRenderer>(), testInvention.transform, worldPositionStays: false);
             testInvention.name = "Handmade Tape Player";
-            testInvention.CreateTinkerneeringObject<TestInvention>("PlayableCharsInvention_HandmadeTapePlayer", "The most necessary invention,\nyou can make Baldi lose his hearing anytime with this player.", 
+            testInvention.CreateTinkerneeringObject<TestInvention>("PlayableCharsInvention_HandmadeTapePlayer", "PlayableCharsInventionDesc_HandmadeTapePlayer", 
                 acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 1), new(quarterScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
             testInvention.GetComponent<TestInvention>().render = testInvention.GetComponentInChildren<SpriteRenderer>();
             testInvention.GetComponent<TestInvention>().render.sprite = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
@@ -1184,7 +1216,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             fakestudentInvent.GetComponent<SphereCollider>().radius = 2f;
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), fakestudentInvent.transform, worldPositionStays: false);
             fakestudentInvent.name = "Studentcrow";
-            fakestudentInvent.CreateTinkerneeringObject<FakeStudentInvention>("PlayableCharsInvention_Studentcrow", "Can fake Baldi likely from a far hallway,\nbut not that sturdy enough to make Baldi recognize it as a \"fake\".", 
+            fakestudentInvent.CreateTinkerneeringObject<FakeStudentInvention>("PlayableCharsInvention_Studentcrow", "PlayableCharsInventionDesc_Studentcrow", 
                 acceptables: [new(foodScrap, 10), new(woodScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value]
             fakestudentInvent.gameObject.layer = 0;
             SpriteRenderer rend = fakestudentInvent.GetComponentInChildren<SpriteRenderer>();
@@ -1193,28 +1225,29 @@ ItemSlotLeft/ItemSlotRight to Select";
             GameObject realstudentInvent = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             realstudentInvent.GetComponent<SphereCollider>().isTrigger = true;
             realstudentInvent.GetComponent<SphereCollider>().radius = 2f;
-            realstudentInvent.name = "False Student";
+            realstudentInvent.name = "Studentcrow Real";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), realstudentInvent.transform, worldPositionStays: false);
-            realstudentInvent.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowReal", "More better than the Studentcrow,\ncan fake Baldi from any directions!", 
+            realstudentInvent.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowReal", "PlayableCharsInventionDesc_StudentcrowReal", 
                 acceptables: [new(foodScrap, 5), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 3)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value]
             realstudentInvent.gameObject.layer = 0;
             rend = realstudentInvent.GetComponentInChildren<SpriteRenderer>();
             rend.sprite = assetMan.Get<Sprite>("Inventions/StudentcrowReal");
             rend.transform.localPosition = Vector3.down * 1f;
             GameObject realstudentApple = Instantiate(realstudentInvent, MTM101BaldiDevAPI.prefabTransform, false);
-            Destroy(realstudentApple.GetComponent<RealStudentInvention>());
-            realstudentApple.name = "A False Student Containing An Apple";
-            realstudentApple.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowApple", "More better than the Studentcrow,\ncan give Baldi an apple after it got attacked!", 
+            DestroyImmediate(realstudentApple.GetComponent<RealStudentInvention>());
+            realstudentApple.name = "Studentcrow Apple";
+            realstudentApple.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowApple", "PlayableCharsInventionDesc_StudentcrowApple", 
                 acceptables: [new(foodScrap, 5), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 3), new(appleScrap, 1)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, ItemMetaStorage.Instance.FindByEnum(Items.Apple).value]
             realstudentApple.gameObject.layer = 0;
             realstudentApple.GetComponent<RealStudentInvention>().Apple = true;
             GameObject bonusqGen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bonusqGen.ConvertToPrefab(true);
             bonusqGen.transform.localScale = Vector3.one * 3f;
             bonusqGen.GetComponent<Collider>().isTrigger = true;
             bonusqGen.name = "Bonus Question Generator";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), bonusqGen.transform, worldPositionStays: false);
-            bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("PlayableCharsInvention_BonusQGenerator", "Makes answered math machines contain a bonus question\nwithout collecting all notebooks!", RoomCategory.Class,
-                new(techScrap, 4), new(soundScrap, 1), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
+            bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("PlayableCharsInvention_BonusQGenerator", "PlayableCharsInventionDesc_BonusQGenerator",
+                acceptables: [new(techScrap, 4), new(soundScrap, 1), new(drinkScrap, 1)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
             bonusqGen.GetComponent<MathMachineRegen>().render = bonusqGen.GetComponentInChildren<SpriteRenderer>();
             bonusqGen.GetComponent<MathMachineRegen>().render.sprite = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().render.transform.localPosition = Vector3.down * 0.5f;
@@ -1231,7 +1264,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             disableSubtitles.SetValue(bonusqGen.GetComponent<MathMachineRegen>().audMan, true);
             bonusqGen.GetComponent<MathMachineRegen>().activeSpr = assetMan.Get<Sprite>("Inventions/BonusGenActive");
             bonusqGen.GetComponent<MathMachineRegen>().inactiveSpr = assetMan.Get<Sprite>("Inventions/BonusGen");
-            bonusqGen.GetComponent<MathMachineRegen>().buzzSnd = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "Elv_Buzz");
+            bonusqGen.GetComponent<MathMachineRegen>().buzzSnd = Resources.FindObjectsOfTypeAll<SoundObject>().Last(x => x.name == "Elv_Buzz" && x.IsPrefab());
             GameObject hackomatic = Instantiate(AssetFinder.FindOfTypeWithName<GameButton>("GameButton", true), MTM101BaldiDevAPI.prefabTransform, false).gameObject;
             DestroyImmediate(hackomatic.GetComponent<GameButton>());
             DestroyImmediate(hackomatic.GetComponent<BoxCollider>());
@@ -1244,7 +1277,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             hack.SetTexture("_ColorGuide", assetMan.Get<Texture2D>("Inventions/HackOMaticFixture/ColorGuide"));
             meshrend.material = hack;
             hackomatic.name = "Hack-O-Matic";
-            hackomatic.CreateTinkerneeringObject<HackOMatic>("PlayableCharsInvention_HackOMaticKit", "When built, will place a fixture on a nearby button and give you the Hack-O-Matic Button, when pressed, will activate the button the Fixture is placed on.",
+            hackomatic.CreateTinkerneeringObject<HackOMatic>("PlayableCharsInvention_HackOMaticKit", "PlayableCharsInventionDesc_HackOMaticKit",
                 acceptables: [new(teleporterScrap, 2), new(techScrap, 3), new(soundScrap, 2), new(drinkScrap, 1)]); /* [
                 ItemMetaStorage.Instance.FindByEnum(Items.Teleporter).value,
                 ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value,
@@ -1633,14 +1666,20 @@ ItemSlotLeft/ItemSlotRight to Select";
                     if (ld.levelNo != 0 && (ld.levelNo % 2) == 0)
                         ld.potentialStickers = ld.potentialStickers.AddToArray(new(timebender.sticker, 1));
                 }
+            });
+            GeneratorManagement.Register(this, GenerationModType.Override, (name, num, ld) =>
+            {
                 if (ld == lvl2.value)
                 {
-                    foreach (var room in questRooms)
-                        ld.levelObject.potentialSpecialRooms = ld.levelObject.potentialSpecialRooms.AddToArray(new WeightedRoomAsset()
+                    foreach (var level in ld.GetCustomLevelObjects())
+                    {
+                        for (int i = 0; i < level.potentialSpecialRooms.Length; i++)
                         {
-                            selection = room,
-                            weight = 18,
-                        });
+                            var room = level.potentialSpecialRooms[i];
+                            if (questRooms.ContainsKey(room.selection))
+                                room.selection = questRooms[room.selection];
+                        }
+                    }
                 }
             });
 #if false
@@ -2189,6 +2228,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             for (int i = 0; i < backpackerBackup.Length; i++)
                 backpackerBackup[i] = nothing;
             PlayableCharsPlugin.Instance.gameSave.partsInBackup = new();
+            diplomaWrenchBoosted = false;
             AchievementTracker.Instance?.Reset();
         }
 

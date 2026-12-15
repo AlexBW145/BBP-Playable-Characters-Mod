@@ -1,10 +1,12 @@
-﻿using MTM101BaldAPI;
+﻿using HarmonyLib;
+using MTM101BaldAPI;
 using MTM101BaldAPI.Registers;
 using MTM101BaldAPI.Registers.Buttons;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace BBP_Playables.Core;
@@ -130,7 +132,7 @@ public class FakeStudentInvention : TinkerneerObject
 
 public class RealStudentInvention : FakeStudentInvention
 {
-    [SerializeField] internal bool Apple = false;
+    [SerializeField] internal bool Apple;
 
     protected override void Update()
     {
@@ -177,41 +179,70 @@ public class MathMachineRegen : TinkerneerObject
     ];
     private int amountTimes;
     [SerializeField] internal Sprite activeSpr, inactiveSpr;
+    private Activity targetedActivity;
+    private static FieldInfo _completed = AccessTools.DeclaredField(typeof(Activity), "completed");
+    private bool ActuallCompletedActivity => (bool)_completed.GetValue(targetedActivity);
 
-    public override bool AppropriateLocation(Cell cell, PlayerManager pm) => base.AppropriateLocation(cell, pm) && cell.room.category == RoomCategory.Class;
+    public override bool AppropriateLocation(Cell cell, PlayerManager pm) => base.AppropriateLocation(cell, pm) && cell.room.type == RoomType.Room
+        && cell.room.ec.activities.Exists(x => x.room == cell.room) && cell.room.ec.activities.Find(x => x.room == cell.room) is not NoActivity;
 
     public override void Create(ItemManager itm)
     {
         ec = itm.pm.ec;
+        RoomController room = ec.CellFromPosition(transform.position).room;
+        if (ec.activities.Exists(x => x.room == room))
+            targetedActivity = ec.activities.Find(x => x.room == room);
 
-        StartCoroutine(Sensor());
+        sensorEnumeration = Sensor();
+        StartCoroutine(sensorEnumeration);
     }
 
+    private IEnumerator sensorEnumeration;
     private IEnumerator Sensor()
     {
-        RoomController room = ec.CellFromPosition(transform.position).room;
-        if (room.category != RoomCategory.Class || !ec.activities.Exists(x => x.room == room) || !ec.activities.Find(x => x.room == room).GetType().Equals(typeof(MathMachine)))
+        if (targetedActivity.room.type != RoomType.Room || targetedActivity == null || targetedActivity is NoActivity)
         {
             render.color = Color.gray;
             yield break;
         }
-        while (!ec.activities.Find(x => x.room == room).IsCompleted)
+        while (!ActuallCompletedActivity)
             yield return null;
         yield return new WaitForSecondsEnvironmentTimescale(ec, times[amountTimes]);
+        while (!ActuallCompletedActivity || targetedActivity.Resetting)
+            yield return null;
         ec.GetBaldi()?.Hear(null, transform.position, 78, true);
-        ec.activities.Find(x => x.room == room).Corrupt(false);
-        ec.activities.Find(x => x.room == room).SetBonusMode(true);
+        targetedActivity.Corrupt(false);
+        targetedActivity.SetBonusMode(true);
         render.sprite = activeSpr;
-        audMan.QueueAudio(buzzSnd, true);
+        audMan.QueueAudio(buzzSnd);
         audMan.SetLoop(true);
         amountTimes++;
         if (amountTimes > times.Length - 1) amountTimes = times.Length - 1;
-        while (!ec.activities.Find(x => x.room == room).IsCompleted)
+        while (!ActuallCompletedActivity)
             yield return null;
         render.sprite = inactiveSpr;
         audMan.FlushQueue(true);
-        StartCoroutine(Sensor());
+        sensorEnumeration = Sensor();
+        StartCoroutine(sensorEnumeration);
         yield break;
+    }
+
+    private void Update()
+    {
+        if (targetedActivity == null) return;
+        if (!targetedActivity.room.Powered)
+        {
+            if (render.color != Color.gray)
+            {
+                render.color = Color.gray;
+                StopCoroutine(sensorEnumeration);
+            }
+        }
+        else if (render.color == Color.gray)
+        {
+            render.color = Color.white;
+            StartCoroutine(sensorEnumeration);
+        }
     }
 }
 
@@ -291,7 +322,11 @@ public class HackOMatic : TinkerneerObject // Suggested by Bendabest19
         large.SetColor("_Color", setColor);
         small.SetColor("_Color", setColor + new Color(0f, 0f, 0f, 1f));
         MaticsToGuide.Add(itemobject, (large, small));
-        itm.AddItem(itemobject);
+        var cell = itm.pm.ec.CellFromPosition(transform.position);
+        if (!itm.InventoryFull())
+            itm.AddItem(itemobject);
+        else
+            itm.pm.ec.CreateItem(cell.room, itemobject, new(cell.CenterWorldPosition.x, cell.CenterWorldPosition.z));
         toCleanup = new Tuple<Item, ItemObject>(item, itemobject);
         AttachedMatics.Add(this, buttonTarget);
         transform.localRotation = buttonTarget.transform.localRotation;

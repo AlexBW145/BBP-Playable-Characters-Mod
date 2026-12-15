@@ -71,6 +71,13 @@ public class ITM_TinkerneerWrench : Item
                     if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
                         availableTinkers.Add(tinkerobject.Value);
                 }
+#if DEBUG
+                if (TinkererManagerComponent.CreativeMode)
+                {
+                    availableTinkers.Clear();
+                    availableTinkers.AddRange(TinkerneerObjectsPre.Values);
+                }
+#endif
                 hudPre.worldCamera = GlobalCam.Instance.Cam;
                 CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(false);
                 pm.itm.Disable(true);
@@ -98,6 +105,10 @@ public class ITM_TinkerneerWrench : Item
 
     internal bool HasRequiredItems(TinkererManagerComponent man, List<TinkererScrapPartCraftInfo> items)
     {
+#if DEBUG
+        if (TinkererManagerComponent.CreativeMode)
+            return true;
+#endif
         foreach (var item in items)
         {
             if (man.partsInInv.ContainsKey(item.scrappart))

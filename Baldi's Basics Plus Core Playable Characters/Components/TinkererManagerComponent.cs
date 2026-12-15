@@ -14,6 +14,9 @@ namespace BBP_Playables.Core;
 
 public class TinkererManagerComponent : PlayableCharacterComponent
 {
+#if DEBUG
+    internal const bool CreativeMode = true;
+#endif
     internal Dictionary<TinkererScrapPart, int> partsInInv = new();
     private readonly Items wrenchEnum = EnumExtensions.GetFromExtendedName<Items>("TinkerneerWrench");
 
@@ -222,8 +225,11 @@ public class TinkererCraftHUD : MonoBehaviour
     private TinkerneerObject[] inventionsAvailable;
     [SerializeField] internal CursorInitiator cursorInit;
 
+    internal static TinkererCraftHUD Instance { get; private set; }
+
     public void Initialize(TinkererManagerComponent man, ITM_TinkerneerWrench wrenchInst, List<TinkerneerObject> inventionsAvailable)
     {
+        Instance = this;
         managerInstance = man;
         pm = man.GetComponent<PlayerManager>();
         instructionsTxt.text = $"{InputManager.Instance.GetInputButtonName("Interact", "InGame", false)} to Craft\n{InputManager.Instance.GetInputButtonName("Pause", "InGame", false)} to Stop\n{InputManager.Instance.GetInputButtonName("MapZoomNeg", "InGame", false)}/{InputManager.Instance.GetInputButtonName("MapZoomPos", "InGame", false)} to Switch Selection";
@@ -318,6 +324,8 @@ public class TinkererCraftHUD : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this)
+            Instance = null;
         if (wrenchInstance != null)
             CoreGameManager.Instance.disablePause = false;
     }

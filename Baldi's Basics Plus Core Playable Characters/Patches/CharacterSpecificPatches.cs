@@ -526,4 +526,15 @@ internal static class SpecialItemObjectPatches
         foreach (var hack in GameObject.FindObjectsOfType<HackOMatic>(false))
             GameObject.Destroy(hack.gameObject);
     }
+
+    [HarmonyPatch(typeof(PlayerClick), "Update"), HarmonyPrefix, HarmonyPriority(Priority.Last)]
+    private static bool DoNotDealWithHUD(PlayerClick __instance)
+    {
+        if (TinkererCraftHUD.Instance != null)
+        {
+            __instance.clickedThisFrame = null;
+            return false;
+        }
+        return true;
+    }
 }

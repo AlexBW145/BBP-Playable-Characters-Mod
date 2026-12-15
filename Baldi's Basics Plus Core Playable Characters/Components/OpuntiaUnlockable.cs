@@ -11,7 +11,7 @@ internal class OpuntiaRoomFunction : RoomFunction
     public override void AfterRoomValuesCalculated(LevelBuilder builder, System.Random rng)
     {
         base.AfterRoomValuesCalculated(builder, rng);
-        if (!OpuntiaObject.Exists)
+        if (rng.NextDouble() < (float)0.1f && !OpuntiaObject.Exists)
         {
             builder.PlaceItemInRandomRoom(questItm, true, false, rng);
             var opuObject = builder.InstatiateEnvironmentObject(objectPre.gameObject, room.ControlledRandomEventSafeCellNoGarbage(rng), Direction.North);

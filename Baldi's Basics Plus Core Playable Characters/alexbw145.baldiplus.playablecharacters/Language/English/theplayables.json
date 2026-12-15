@@ -85,5 +85,18 @@
 {"key":"ScrpPart_Glass","value":"Glass Shards"},
 {"key":"ScrpPartDesc_Glass","value":"Specific scrap part from glass sources such as the Invisibility Elixir, yeowch sharp!"},
 {"key":"ScrpPart_Wood","value":"Piece of Wood"},
-{"key":"ScrpPartDesc_Wood","value":"Specific scrap part from wood sources such as the Dirty Chalk Eraser, self-inserted common resource."}
+{"key":"ScrpPartDesc_Wood","value":"Specific scrap part from wood sources such as the Dirty Chalk Eraser, self-inserted common resource."},
+
+{"key":"PlayableCharsInvention_HandmadeTapePlayer","value":"Handmade Tape Player"},
+{"key":"PlayableCharsInventionDesc_HandmadeTapePlayer","value":"The most necessary invention, you can make Baldi lose his hearing anytime with this player."},
+{"key":"PlayableCharsInvention_Studentcrow","value":"Studentcrow"},
+{"key":"PlayableCharsInventionDesc_Studentcrow","value":"Can fake Baldi likely from a far hallway, but not that sturdy enough to make Baldi recognize it as a \"fake\"."},
+{"key":"PlayableCharsInvention_StudentcrowReal","value":"False Student"},
+{"key":"PlayableCharsInventionDesc_StudentcrowReal","value":"More better than the Studentcrow, can fake Baldi from any directions!"},
+{"key":"PlayableCharsInvention_StudentcrowApple","value":"A False Student Containing An Apple"},
+{"key":"PlayableCharsInventionDesc_StudentcrowApple","value":"More better than the Studentcrow, can give Baldi an apple after it got attacked!"},
+{"key":"PlayableCharsInvention_BonusQGenerator","value":"Bonus Question Generator"},
+{"key":"PlayableCharsInventionDesc_BonusQGenerator","value":"Makes answered math machines contain a bonus question without collecting all notebooks!\nMust be placed in a room with an activity"},
+{"key":"PlayableCharsInvention_HackOMaticKit","value":"Hack-O-Matic Kit"},
+{"key":"PlayableCharsInventionDesc_HackOMaticKit","value":"Places a fixture onto any valid buttons and gives you the Hack-O-Matic Button that sends signals to activate the button where the fixture is placed on.\nMust be placed to a button while facing towards it"}
  ]}
