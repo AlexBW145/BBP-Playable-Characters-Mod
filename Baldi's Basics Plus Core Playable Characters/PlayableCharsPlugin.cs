@@ -2170,7 +2170,7 @@ ItemSlotLeft/ItemSlotRight to Select";
         public string selectedChar, charGUID;
     }
 
-    internal class PlayableCharsGame : ModdedSaveGameIOJson<PlayableCharsGameJSON>
+    internal class PlayableCharsGame : ModdedSaveGameIOJson<PlayableCharsGameJSON> // I could've done IOJson before but I was stupid and went with IOBinary instead.
     {
         public override BepInEx.PluginInfo pluginInfo => PlayableCharsPlugin.Instance.Info;
         public PlayableCharacter Character;
@@ -2239,6 +2239,7 @@ ItemSlotLeft/ItemSlotRight to Select";
                 data.scrappartsCount[i] = allScraps[i].Value;
                 data.scrappartsBackup[i] = new(allScraps[i].Key);
             }
+            data.diplomaWrenchBoosted = diplomaWrenchBoosted;
 
             return data;
         }
@@ -2252,6 +2253,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             partsInBackup = new();
             for (int i = 0; i < loadedObject.scrappartsBackup.Length; i++)
                 partsInBackup.Add(loadedObject.scrappartsBackup[i].GetScrapPartObject(), loadedObject.scrappartsCount[i]);
+            diplomaWrenchBoosted = loadedObject.diplomaWrenchBoosted;
         }
 
         public override string SaveText() => RijndaelEncryption.Encrypt(JsonUtility.ToJson(GetObjectToSave()), "PLAYABLECHARSGAME_" + PlayerFileManager.Instance.fileName);
@@ -2281,6 +2283,7 @@ ItemSlotLeft/ItemSlotRight to Select";
         public ModdedItemIdentifier[] backpackerBackup = new ModdedItemIdentifier[9];
         public int[] scrappartsCount = new int[0];
         public ScrapPartsIdentifier[] scrappartsBackup = new ScrapPartsIdentifier[0];
+        public bool diplomaWrenchBoosted = false;
     }
 
     [Serializable]

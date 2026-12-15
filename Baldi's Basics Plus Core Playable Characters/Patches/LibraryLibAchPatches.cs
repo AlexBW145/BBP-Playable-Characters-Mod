@@ -42,7 +42,7 @@ internal static class LibraryLibAchPatches
     [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.AddPoints), [typeof(int), typeof(int), typeof(bool), typeof(bool), typeof(bool)]), HarmonyPostfix]
     private static void RicherMoment(int points, int player, bool playAnimation, bool includeInLevelTotal, bool multiply, int[] ___thoughtPoints)
     {
-        if (PlrPlayableCharacterVars.GetPlayable(player)?.GetPlayer().GetComponent<ThinkerAbility>() != null)
+        if (PlrPlayableCharacterVars.GetPlayable(player)?.GetPlayer()?.GetComponent<ThinkerAbility>() != null)
         {
             if (AchievementTracker.Instance != null)
             {

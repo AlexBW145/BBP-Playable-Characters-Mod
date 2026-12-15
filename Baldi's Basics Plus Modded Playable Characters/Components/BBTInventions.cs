@@ -137,6 +137,9 @@ public class BasketBallThrower : TinkerneerObject
     private static FieldInfo 
         _maxHitsBeforeDying = AccessTools.DeclaredField(typeof(ITM_Basketball), "maxHitsBeforeDying"),
         _lifeTime = AccessTools.DeclaredField(typeof(ITM_Basketball), "lifeTime");
+
+    public override Sprite craftHUDIcon => null;
+
     void Update()
     {
         cooldownToShoot -= Time.deltaTime * ec.EnvironmentTimeScale;
