@@ -71,7 +71,9 @@ public class ITM_TinkerneerWrench : Item
                     if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
                         availableTinkers.Add(tinkerobject.Value);
                 }
+                hudPre.gameObject.SetActive(true);
                 hudPre.GetComponent<TinkererCraftHUD>().Initialize(manager, this, availableTinkers);
+                return false;
             }
         }
         CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);

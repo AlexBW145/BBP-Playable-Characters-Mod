@@ -253,8 +253,6 @@ namespace BBP_Playables.Core.Patches
             {
                 var player = __instance.GetPlayer(i);
                 player.gameObject.GetOrAddComponent<PlrPlayableCharacterVars>().Init(player);
-                if (PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted && player.gameObject.GetComponent<TinkererManagerComponent>() == null)
-                    player.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
             }
         }
         [HarmonyPatch(typeof(PlayerManager), "Start"), HarmonyPrefix, HarmonyPriority(Priority.High)]
@@ -330,6 +328,8 @@ namespace BBP_Playables.Core.Patches
             if (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", "") != "thebackpacker" && PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Any(x => x.itemType != Items.None))
                 for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
                     PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
+            if (PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted && __instance.gameObject.GetComponent<TinkererManagerComponent>() == null)
+                __instance.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
         }
 
         [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.Save)), HarmonyPrefix]

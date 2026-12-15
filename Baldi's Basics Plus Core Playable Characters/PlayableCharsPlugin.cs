@@ -812,6 +812,8 @@ There will be improvements and additions once new updates come out, but some cha
             scroll.gameObject.layer = uiLayer;
             scroll.GetComponent<Image>().color = new(0.3f, 0.3f, 0.3f, 1f);
             scroll.viewport = new GameObject("Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Mask)).GetComponent<RectTransform>();
+            scroll.viewport.SetParent(scroll.transform, false);
+            scroll.viewport.gameObject.layer = uiLayer;
             scroll.viewport.anchorMin = Vector2.zero;
             scroll.viewport.anchorMax = Vector2.one;
             scroll.viewport.pivot = Vector2.one / 2f;
@@ -990,8 +992,8 @@ There will be improvements and additions once new updates come out, but some cha
             craftHUD.tooltipMan = craftHUD.gameObject.AddComponent<TooltipController>();
             craftHUD.tooltipMan.ReflectionSetVariable("xMax", 470f);
             craftHUD.tooltipMan.ReflectionSetVariable("xMin", 10f);
-            craftHUD.tooltipMan.ReflectionSetVariable("xBuffer", 6f);
-            craftHUD.tooltipMan.ReflectionSetVariable("yBuffer", 8f);
+            craftHUD.tooltipMan.ReflectionSetVariable("xBuffer", 6);
+            craftHUD.tooltipMan.ReflectionSetVariable("yBuffer", 8);
             var tooltipBase = new GameObject("TooltipBase", typeof(RectTransform)).GetComponent<RectTransform>();
             tooltipBase.SetParent(craftHUD.transform, false);
             tooltipBase.gameObject.layer = uiLayer;
