@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MTM101BaldAPI.Components;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -33,7 +34,6 @@ public class ITM_TinkerneerWrench : Item
     [SerializeField] internal SoundObject errorMaybe;
     internal static readonly Dictionary<string, TinkerneerObject> TinkerneerObjectsPre = new Dictionary<string, TinkerneerObject>();
     [SerializeField] internal Canvas hudPre;
-    private List<TinkerneerObject> availableTinkers = new List<TinkerneerObject>();
     private Vector3 cellPos;
     public override bool Use(PlayerManager pm)
     {
@@ -59,28 +59,19 @@ public class ITM_TinkerneerWrench : Item
             }
         }
         var cell = pm.ec.CellFromPosition(pm.transform.position + CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward * 5f);
-        hudPre.GetComponentInChildren<TextMeshProUGUI>().text = "Inventions:";
-        if (cell != null && Physics.Raycast(pm.transform.position, cell.CenterWorldPosition - pm.transform.position, pm.ec.MaxRaycast, LayerMask.GetMask("Default", "Block Raycast", "Windows")))
+        cellPos = cell.CenterWorldPosition;
+        if (cell != null && Physics.Raycast(pm.transform.position, cellPos - pm.transform.position, pm.ec.MaxRaycast, LayerMask.GetMask("Default", "Block Raycast", "Windows")))
         {
-            cellPos = cell.CenterWorldPosition;
             if (!Physics.OverlapBox(cellPos, Vector3.one * 5f).ToList().Exists(s => s.gameObject.GetComponent<TinkerneerObject>() || s.gameObject.GetComponent<EnvironmentObject>() || s.gameObject.GetComponent<NavMeshObstacle>()))
             {
+                List<TinkerneerObject> availableTinkers = new List<TinkerneerObject>();
                 foreach (var tinkerobject in TinkerneerObjectsPre)
                 {
-                    List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.requiredItems.ToList();
-                    if (!HasRequiredItems(manager, requiredItems) || !tinkerobject.Value.AppropriateLocation(cell, pm) ||
-                        (tinkerobject.Value.rm != RoomCategory.Null && tinkerobject.Value.rm != cell.room.category))
-                        continue;
-                    availableTinkers.Add(tinkerobject.Value);
-                    hudPre.GetComponentInChildren<TextMeshProUGUI>().text += ("\n({0}) " + tinkerobject.Value.name).Replace("{0}", availableTinkers.Count <= 9 ? InputManager.Instance.GetInputButtonName("Item" + availableTinkers.Count, "InGame", false) : "OUT OF REACH!");
+                    List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.ScrapsRequiredToCraft.ToList();
+                    if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
+                        availableTinkers.Add(tinkerobject.Value);
                 }
-                if (availableTinkers.Count > 0)
-                {
-                    hudPre.worldCamera = CoreGameManager.Instance.GetCamera(pm.playerNumber).canvasCam;
-                    hudPre.gameObject.SetActive(true);
-                    CoreGameManager.Instance.Pause(false);
-                    return false;
-                }
+                hudPre.GetComponent<TinkererCraftHUD>().Initialize(manager, this, availableTinkers);
             }
         }
         CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
@@ -99,7 +90,7 @@ public class ITM_TinkerneerWrench : Item
         return items.Count <= 0;
     }
 
-    private bool HasRequiredItems(TinkererManagerComponent man, List<TinkererScrapPartCraftInfo> items)
+    internal bool HasRequiredItems(TinkererManagerComponent man, List<TinkererScrapPartCraftInfo> items)
     {
         foreach (var item in items)
         {
@@ -128,7 +119,7 @@ public class ITM_TinkerneerWrench : Item
                 itemsToTakeAway.Remove(item);
             }
 #else
-        var scrapsToUseUp = tinkerobject.requiredItems.ToList(); // So that multiple items of the same won't be taken away.
+        var scrapsToUseUp = tinkerobject.ScrapsRequiredToCraft.ToList(); // So that multiple items of the same won't be taken away.
         var man = pm.GetComponent<TinkererManagerComponent>();
         foreach (var scrap in scrapsToUseUp)
             if (man.partsInInv.ContainsKey(scrap.scrappart))
@@ -141,39 +132,23 @@ public class ITM_TinkerneerWrench : Item
         StopThinking(false);
     }
 
-    private void StopThinking(bool error = true)
+    internal void StopThinking(bool error = true)
     {
-        Time.timeScale = 1f;
-        CoreGameManager.Instance.Pause(false);
+        CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(true);
+        pm.plm.Entity.SetInteractionState(true);
         Destroy(gameObject);
         if (error) CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
-    }
-
-    private void Update()
-    {
-        if (availableTinkers.Count > 0)
-        {
-            if (CoreGameManager.Instance.GetCamera(pm.playerNumber).camCom.cullingMask == 0
-                || CoreGameManager.Instance.GetCamera(pm.playerNumber).billboardCam.cullingMask == 0
-                || CoreGameManager.Instance.GetCamera(pm.playerNumber).canvasCam.cullingMask == 0)
-                CoreGameManager.Instance.GetCamera(pm.playerNumber).StopRendering(false);
-            else if (!CoreGameManager.Instance.Paused && gameObject.activeSelf)
-                StopThinking();
-            for (int i = 0; i < availableTinkers.Count; i++)
-            {
-                if (InputManager.Instance.GetDigitalInput("Item" + (i + 1), true))
-                    Tinker(availableTinkers[i], cellPos);
-            }
-        }
     }
 }
 
 public abstract class TinkerneerObject : MonoBehaviour
 {
-    public TinkererScrapPartCraftInfo[] requiredItems = [];
-    public string localName = "", localDesc = "";
-    public RoomCategory rm = RoomCategory.Null;
-    protected internal BepInEx.PluginInfo Info;
+    [SerializeField] internal TinkererScrapPartCraftInfo[] requiredItems = [];
+    public TinkererScrapPartCraftInfo[] ScrapsRequiredToCraft => requiredItems;
+    [SerializeField] internal string localName = "", localDesc = "";
+    [SerializeField] internal RoomCategory rm = RoomCategory.Null;
+    [SerializeField] protected internal BepInEx.PluginInfo Info;
+    public abstract Sprite craftHUDIcon { get; }
 
     public abstract void Create(ItemManager itm);
 

@@ -1,6 +1,7 @@
 {"items":[
 
 {"key":"Hud_UnlockedPlayableCharacter", "value":"YOU HAVE UNLOCKED\nA NEW PLAYABLE"},
+{"key":"TinkererCraftHUD_NoAvailableCrafts","value":"Uh oh!\n\nThere is nothing available to look at! Salvage items and one of them may appear to look at."},
 
 {"key":"The Default","value":"The Student"},
 {"key":"Desc_Default","value":"The actual student that you are playing,\nbut does it look like you or someone else?"},

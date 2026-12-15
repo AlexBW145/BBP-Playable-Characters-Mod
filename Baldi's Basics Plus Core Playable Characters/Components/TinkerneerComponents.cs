@@ -11,6 +11,7 @@ namespace BBP_Playables.Core;
 
 public class TestInvention : TinkerneerObject, IItemAcceptor
 {
+    public override Sprite craftHUDIcon => closedSpr;
     [SerializeField] internal AudioManager audMan;
     private DijkstraMap dijkstraMap;
     private List<NavigationState_WanderFleeOverride> fleeStates = new List<NavigationState_WanderFleeOverride>();
@@ -88,16 +89,17 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
 
 public class FakeStudentInvention : TinkerneerObject
 {
-    private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
+    public override Sprite craftHUDIcon => GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    protected readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
     private bool recognizedAsFake = false;
-    private EnvironmentController ec;
+    protected EnvironmentController ec;
 
     public override void Create(ItemManager itm)
     {
         ec = itm.pm.ec;
     }
 
-    void Update()
+    protected virtual void Update()
     {
         foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
         {
@@ -113,7 +115,7 @@ public class FakeStudentInvention : TinkerneerObject
                 }
         }
     }
-    void OnTriggerEnter(Collider other)
+    protected virtual void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("NPC") && other.gameObject.GetComponent<Baldi>() != null)
         {
@@ -127,18 +129,11 @@ public class FakeStudentInvention : TinkerneerObject
     }
 }
 
-public class RealStudentInvention : TinkerneerObject
+public class RealStudentInvention : FakeStudentInvention
 {
     [SerializeField] internal bool Apple = false;
-    private EnvironmentController ec;
-    private readonly int layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
 
-    public override void Create(ItemManager itm)
-    {
-        ec = itm.pm.ec;
-    }
-
-    void Update()
+    protected override void Update()
     {
         foreach (var baldman in ec.Npcs.Select(x => x.GetComponent<Baldi>()))
         {
@@ -152,7 +147,7 @@ public class RealStudentInvention : TinkerneerObject
         }
     }
 
-    void OnTriggerEnter(Collider other)
+    protected override void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("NPC") && other.GetComponent<Baldi>() != null)
         {
@@ -170,6 +165,7 @@ public class RealStudentInvention : TinkerneerObject
 
 public class MathMachineRegen : TinkerneerObject
 {
+    public override Sprite craftHUDIcon => inactiveSpr;
     private EnvironmentController ec;
     public SpriteRenderer render;
     [SerializeField] internal AudioManager audMan;
@@ -222,6 +218,7 @@ public class MathMachineRegen : TinkerneerObject
 
 public class HackOMatic : TinkerneerObject // Suggested by Bendabest19
 {
+    public override Sprite craftHUDIcon => itemobjectPre.itemSpriteLarge;
     [SerializeField] internal ItemObject itemobjectPre;
     private GameButtonBase buttonTarget;
     private Tuple<Item, ItemObject> toCleanup;
