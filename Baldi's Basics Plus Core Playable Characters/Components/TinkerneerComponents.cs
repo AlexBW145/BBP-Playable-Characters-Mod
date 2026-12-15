@@ -33,7 +33,7 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
     public void InsertItem(PlayerManager player, EnvironmentController ec)
     {
         playing = true;
-        render.sprite = playSpr;
+        render.sprite = closedSpr;
         audMan.QueueAudio(playTape, true);
         audMan.SetLoop(true);
         StartCoroutine(Cooldown(time));
@@ -79,9 +79,10 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
 
         dijkstraMap.Deactivate();
         fleeStates.Clear();
+        audMan.FlushQueue(true);
         ec.MakeSilent(false);
         playing = false;
-        render.sprite = closedSpr;
+        render.sprite = playSpr;
     }
 }
 
