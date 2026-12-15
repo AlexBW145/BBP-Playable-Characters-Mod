@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using TMPro;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.UI;
 
 namespace BBP_Playables.Core;
@@ -87,6 +88,8 @@ public class TinkererManagerComponent : PlayableCharacterComponent
         }
         return false;
     }
+
+    public bool IsInvalidSpot(Vector3 cellPos) => Physics.OverlapBox(cellPos, Vector3.one * 5f, default, LayerMask.GetMask("Default", "Block Raycast", "Windows")).ToList().Exists(s => s.gameObject.GetComponent<TinkerneerObject>() || s.gameObject.GetComponent<EnvironmentObject>() || s.gameObject.GetComponent<NavMeshObstacle>());
 }
 
 public class TinkererScrapPartMetaStorage

@@ -62,30 +62,27 @@ public class ITM_TinkerneerWrench : Item
         cellPos = cell.CenterWorldPosition;
         if (cell != null && Physics.Raycast(pm.transform.position, cellPos - pm.transform.position, pm.ec.MaxRaycast, LayerMask.GetMask("Default", "Block Raycast", "Windows")))
         {
-            if (!Physics.OverlapBox(cellPos, Vector3.one * 5f).ToList().Exists(s => s.gameObject.GetComponent<TinkerneerObject>() || s.gameObject.GetComponent<EnvironmentObject>() || s.gameObject.GetComponent<NavMeshObstacle>()))
+            List<TinkerneerObject> availableTinkers = new List<TinkerneerObject>();
+            foreach (var tinkerobject in TinkerneerObjectsPre)
             {
-                List<TinkerneerObject> availableTinkers = new List<TinkerneerObject>();
-                foreach (var tinkerobject in TinkerneerObjectsPre)
-                {
-                    List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.ScrapsRequiredToCraft.ToList();
-                    if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
-                        availableTinkers.Add(tinkerobject.Value);
-                }
-#if DEBUG
-                if (TinkererManagerComponent.CreativeMode)
-                {
-                    availableTinkers.Clear();
-                    availableTinkers.AddRange(TinkerneerObjectsPre.Values);
-                }
-#endif
-                hudPre.worldCamera = GlobalCam.Instance.Cam;
-                CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(false);
-                pm.itm.Disable(true);
-                //GlobalCam.Instance.Transition(UiTransition.Dither, 0.01666667f);
-                hudPre.gameObject.SetActive(true);
-                hudPre.GetComponent<TinkererCraftHUD>().Initialize(manager, this, availableTinkers);
-                return false;
+                List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.ScrapsRequiredToCraft.ToList();
+                if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
+                    availableTinkers.Add(tinkerobject.Value);
             }
+#if DEBUG
+            if (TinkererManagerComponent.CreativeMode)
+            {
+                availableTinkers.Clear();
+                availableTinkers.AddRange(TinkerneerObjectsPre.Values);
+            }
+#endif
+            hudPre.worldCamera = GlobalCam.Instance.Cam;
+            CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(false);
+            pm.itm.Disable(true);
+            //GlobalCam.Instance.Transition(UiTransition.Dither, 0.01666667f);
+            hudPre.gameObject.SetActive(true);
+            hudPre.GetComponent<TinkererCraftHUD>().Initialize(manager, this, availableTinkers);
+            return false;
         }
         CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
         Destroy(gameObject);
@@ -170,7 +167,7 @@ public abstract class TinkerneerObject : MonoBehaviour
 
     public abstract void Create(ItemManager itm);
 
-    public virtual bool AppropriateLocation(Cell cell, PlayerManager pm) => !cell.Null;
+    public virtual bool AppropriateLocation(Cell cell, PlayerManager pm) => !cell.Null && !pm.gameObject.GetComponent<TinkererManagerComponent>().IsInvalidSpot(cell.CenterWorldPosition);
 }
 
 /// <summary>
