@@ -71,8 +71,10 @@ public class ITM_TinkerneerWrench : Item
                     if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
                         availableTinkers.Add(tinkerobject.Value);
                 }
+                hudPre.worldCamera = GlobalCam.Instance.Cam;
                 CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(false);
                 pm.itm.Disable(true);
+                //GlobalCam.Instance.Transition(UiTransition.Dither, 0.01666667f);
                 hudPre.gameObject.SetActive(true);
                 hudPre.GetComponent<TinkererCraftHUD>().Initialize(manager, this, availableTinkers);
                 return false;
@@ -141,6 +143,7 @@ public class ITM_TinkerneerWrench : Item
         CoreGameManager.Instance.GetCamera(pm.playerNumber).SetControllable(true);
         pm.itm.Disable(false);
         Destroy(gameObject);
+        //GlobalCam.Instance.Transition(UiTransition.Dither, 0.01666667f);
         if (error) CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
     }
 }

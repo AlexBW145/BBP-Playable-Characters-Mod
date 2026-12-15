@@ -291,7 +291,7 @@ public class TinkererCraftHUD : MonoBehaviour
             selection = 0;
         else if (selection >= inventions.Count)
             selection = inventions.Count - 1;
-        inventionsScrollRect.horizontalScrollbar.value = (float)selection / inventions.Count;
+        inventionsScrollRect.horizontalScrollbar.value = (float)selection / (float)inventions.Count;
         inventions.DoIf(i => i != SelectedInventionTransform, i => i.GetComponent<Image>().color = Color.gray - new Color(0f, 0f, 0f, .75f));
         SelectedInventionTransform.GetComponent<Image>().color = Color.white;
         inventionDesc.text = $"{LocalizationManager.Instance.GetLocalizedText(SelectedInventionObject.localName)}\n\n{LocalizationManager.Instance.GetLocalizedText(SelectedInventionObject.localDesc)}";

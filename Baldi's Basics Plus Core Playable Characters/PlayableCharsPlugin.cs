@@ -947,7 +947,7 @@ There will be improvements and additions once new updates come out, but some cha
             scrapCosts.gameObject.layer = uiLayer;
             scrapCosts.color = new(0.3f, 0.3f, 0.3f, 1f);
             scrapCosts.rectTransform.anchorMin = scrapCosts.rectTransform.anchorMax = scrapCosts.rectTransform.pivot = new(1f, 0f);
-            scrapCosts.rectTransform.sizeDelta = new(20f, 210f);
+            scrapCosts.rectTransform.sizeDelta = new(30f, 210f);
             scrapCosts.rectTransform.anchoredPosition = new(-235f, 5f);
             scrapCosts.rectTransform.localScale = Vector3.one;
             content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -983,12 +983,10 @@ There will be improvements and additions once new updates come out, but some cha
             textui.gameObject.layer = uiLayer;
             textui.rectTransform.localScale = Vector3.one;
             textui.rectTransform.anchorMin = textui.rectTransform.anchorMax = textui.rectTransform.pivot = new(0.5f, 0f);
-            textui.rectTransform.sizeDelta = new(20f, 12.5f);
+            textui.rectTransform.sizeDelta = new(30f, 12.5f);
             textui.rectTransform.anchoredPosition3D = Vector3.zero;
             textui.font = BaldiFonts.ComicSans12.FontAsset();
-            textui.enableAutoSizing = true;
-            textui.fontSizeMin = 4f;
-            textui.fontSizeMax = 18f;
+            textui.fontSize = 12f;
             textui.text = "0/30";
             textui.alignment = TextAlignmentOptions.Bottom;
             craftHUD.scrapCostContent = content;
@@ -1056,13 +1054,11 @@ There will be improvements and additions once new updates come out, but some cha
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipTmp", textui);
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipRect", tooltip);
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipBgRect", icon.rectTransform);
-            craftHUD.tooltipMan.ReflectionSetVariable("cursorSpaceBuffer", 32);
-            craftHUD.tooltipMan.ReflectionSetVariable("accountForHeight", true);
 
             craftHUD.cursorInit = craftHUD.gameObject.AddComponent<CursorInitiator>();
             craftHUD.cursorInit.cursorPre = Resources.FindObjectsOfTypeAll<CursorController>().Last(x => x.name == "CursorOrigin" && x.IsPrefab());
             craftHUD.cursorInit.graphicRaycaster = wrench.hudPre.GetComponent<GraphicRaycaster>();
-            craftHUD.cursorInit.screenSize = wrench.hudPre.GetComponent<CanvasScaler>().referenceResolution;
+            craftHUD.cursorInit.screenSize = new(620f, 360f);
 
             textui = new GameObject("Title", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             textui.rectTransform.SetParent(baseImage, false);
@@ -1097,7 +1093,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             textui.gameObject.layer = uiLayer;
             textui.rectTransform.localScale = Vector3.one;
             textui.rectTransform.anchorMin = textui.rectTransform.anchorMax = textui.rectTransform.pivot = new(0f, 1f);
-            textui.rectTransform.sizeDelta = new(300f, 150f);
+            textui.rectTransform.sizeDelta = new(290f, 150f);
             textui.rectTransform.anchoredPosition = new(15f, -85f);
             textui.font = BaldiFonts.ComicSans18.FontAsset();
             textui.fontSize = 18f;
@@ -1107,6 +1103,8 @@ ItemSlotLeft/ItemSlotRight to Select";
             textui.text = "INSERT INVENTION DESC";
             textui.alignment = TextAlignmentOptions.Top;
             craftHUD.inventionDesc = textui;
+
+            craftHUD.GetComponent<PlaneDistance>().ReflectionSetVariable("planeDistance", 0.31f);
             #endregion
 #endif
             var tinkererDiploma = new ItemBuilder(Info)
@@ -1167,7 +1165,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Last(x => x.name == "TapePlayer" && x.IsPrefab()).transform.GetComponentInChildren<SpriteRenderer>(), testInvention.transform, worldPositionStays: false);
             testInvention.name = "Handmade Tape Player";
             testInvention.CreateTinkerneeringObject<TestInvention>("PlayableCharsInvention_HandmadeTapePlayer", "The most necessary invention,\nyou can make Baldi lose his hearing anytime with this player.", 
-                acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 2), new(quarterScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
+                acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 1), new(quarterScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
             testInvention.GetComponent<TestInvention>().render = testInvention.GetComponentInChildren<SpriteRenderer>();
             testInvention.GetComponent<TestInvention>().render.sprite = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
             //testInvention.GetComponent<TestInvention>().render.material = Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "Lit_SpriteStandard_Billboard");
@@ -1216,7 +1214,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             bonusqGen.name = "Bonus Question Generator";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), bonusqGen.transform, worldPositionStays: false);
             bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("PlayableCharsInvention_BonusQGenerator", "Makes answered math machines contain a bonus question\nwithout collecting all notebooks!", RoomCategory.Class,
-                new(techScrap, 3), new(soundScrap, 9), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
+                new(techScrap, 4), new(soundScrap, 1), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
             bonusqGen.GetComponent<MathMachineRegen>().render = bonusqGen.GetComponentInChildren<SpriteRenderer>();
             bonusqGen.GetComponent<MathMachineRegen>().render.sprite = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().render.transform.localPosition = Vector3.down * 0.5f;
