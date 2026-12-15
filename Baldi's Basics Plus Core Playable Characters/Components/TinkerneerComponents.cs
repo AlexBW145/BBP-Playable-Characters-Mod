@@ -26,7 +26,7 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
     {
         whoInvented = itm.pm;
         ec = itm.pm.ec;
-        dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, transform);
+        dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, base.transform);
         InsertItem(itm.pm, ec);
     }
 
@@ -82,8 +82,6 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
         ec.MakeSilent(false);
         playing = false;
         render.sprite = closedSpr;
-        if (whoInvented.GetPlayable().GetCurrentPlayable().name.ToLower().Replace(" ", "") != "thetinkerneer")
-            Destroy(gameObject);
     }
 }
 

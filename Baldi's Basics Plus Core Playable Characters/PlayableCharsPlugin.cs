@@ -820,6 +820,7 @@ There will be improvements and additions once new updates come out, but some cha
             scroll.viewport.anchoredPosition3D = Vector3.zero;
             scroll.viewport.sizeDelta = Vector2.zero;
             scroll.viewport.transform.localScale = Vector3.one;
+            scroll.viewport.GetComponent<Mask>().showMaskGraphic = false;
             scroll.vertical = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.inertia = false;
@@ -903,7 +904,7 @@ There will be improvements and additions once new updates come out, but some cha
             gridlayoutGroup.startAxis = GridLayoutGroup.Axis.Horizontal;
             gridlayoutGroup.childAlignment = TextAnchor.UpperLeft;
             gridlayoutGroup.constraint = GridLayoutGroup.Constraint.Flexible;
-            craftHUD.scrapInventoryPre = new GameObject("ScrapPre", typeof(RectTransform)).GetComponent<RectTransform>();
+            craftHUD.scrapInventoryPre = new GameObject("ScrapPre", typeof(RectTransform), typeof(CanvasRenderer)).GetComponent<RectTransform>();
             craftHUD.scrapInventoryPre.SetParent(content, false);
             craftHUD.scrapInventoryPre.gameObject.layer = uiLayer;
             craftHUD.scrapInventoryPre.pivot = Vector2.one / 2f;
@@ -936,6 +937,7 @@ There will be improvements and additions once new updates come out, but some cha
             tooltipButRect.sizeDelta = Vector2.zero;
             tooltipButRect.gameObject.layer = uiLayer;
             tooltipButRect.transform.localScale = Vector3.one;
+            tooltipButRect.gameObject.tag = "Button";
             StandardMenuButton tooltipBut = tooltipButRect.gameObject.AddComponent<StandardMenuButton>();
             tooltipBut.eventOnHigh = true;
             tooltipBut.gameObject.AddComponent<Image>().color = Color.yellow - new Color(0f, 0f, 0f, 1f);
@@ -964,7 +966,7 @@ There will be improvements and additions once new updates come out, but some cha
             gridlayoutGroup.startAxis = GridLayoutGroup.Axis.Vertical;
             gridlayoutGroup.childAlignment = TextAnchor.UpperCenter;
             gridlayoutGroup.constraint = GridLayoutGroup.Constraint.Flexible;
-            craftHUD.scrapCostPre = new GameObject("ScrapCostPre", typeof(RectTransform)).GetComponent<RectTransform>();
+            craftHUD.scrapCostPre = new GameObject("ScrapCostPre", typeof(RectTransform), typeof(CanvasRenderer)).GetComponent<RectTransform>();
             craftHUD.scrapCostPre.SetParent(content, false);
             craftHUD.scrapCostPre.gameObject.layer = uiLayer;
             craftHUD.scrapCostPre.pivot = Vector2.one / 2f;
@@ -999,6 +1001,7 @@ There will be improvements and additions once new updates come out, but some cha
             tooltipButRect.sizeDelta = Vector2.zero;
             tooltipButRect.gameObject.layer = uiLayer;
             tooltipButRect.transform.localScale = Vector3.one;
+            tooltipButRect.gameObject.tag = "Button";
             tooltipBut = tooltipButRect.gameObject.AddComponent<StandardMenuButton>();
             tooltipBut.eventOnHigh = true;
             tooltipBut.gameObject.AddComponent<Image>().color = Color.yellow - new Color(0f, 0f, 0f, 1f);
@@ -1049,9 +1052,12 @@ There will be improvements and additions once new updates come out, but some cha
             textui.fontSize = 12f;
             textui.text = "";
             textui.alignment = TextAlignmentOptions.Center;
+            textui.color = Color.black;
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipTmp", textui);
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipRect", tooltip);
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipBgRect", icon.rectTransform);
+            craftHUD.tooltipMan.ReflectionSetVariable("cursorSpaceBuffer", 32);
+            craftHUD.tooltipMan.ReflectionSetVariable("accountForHeight", true);
 
             craftHUD.cursorInit = craftHUD.gameObject.AddComponent<CursorInitiator>();
             craftHUD.cursorInit.cursorPre = Resources.FindObjectsOfTypeAll<CursorController>().Last(x => x.name == "CursorOrigin" && x.IsPrefab());
@@ -1161,14 +1167,14 @@ ItemSlotLeft/ItemSlotRight to Select";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Last(x => x.name == "TapePlayer" && x.IsPrefab()).transform.GetComponentInChildren<SpriteRenderer>(), testInvention.transform, worldPositionStays: false);
             testInvention.name = "Handmade Tape Player";
             testInvention.CreateTinkerneeringObject<TestInvention>("PlayableCharsInvention_HandmadeTapePlayer", "The most necessary invention,\nyou can make Baldi lose his hearing anytime with this player.", 
-                acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 2), new(quarterScrap, 5)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
+                acceptables: [new TinkererScrapPartCraftInfo(padlockScrap, 1), new(soundScrap, 2), new(quarterScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.Tape).value, ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value, ItemMetaStorage.Instance.FindByEnum(Items.Quarter).value]
             testInvention.GetComponent<TestInvention>().render = testInvention.GetComponentInChildren<SpriteRenderer>();
             testInvention.GetComponent<TestInvention>().render.sprite = assetMan.Get<Sprite>("Inventions/TapeQuarterPlayerOpen");
             //testInvention.GetComponent<TestInvention>().render.material = Resources.FindObjectsOfTypeAll<Material>().ToList().Find(x => x.name == "Lit_SpriteStandard_Billboard");
             testInvention.GetComponent<TestInvention>().render.transform.localPosition = Vector3.down * 0.5f;
-            testInvention.GetComponent<TestInvention>().insertTape = Resources.FindObjectsOfTypeAll<SoundObject>().Last(x => x.name == "TapeInsert");
-            testInvention.GetComponent<TestInvention>().audMan = gameObject.AddComponent<AudioManager>();
-            testInvention.GetComponent<TestInvention>().audMan.audioDevice = gameObject.AddComponent<AudioSource>();
+            testInvention.GetComponent<TestInvention>().insertTape = Resources.FindObjectsOfTypeAll<SoundObject>().Last(x => x.name == "TapeInsert" && x.IsPrefab());
+            testInvention.GetComponent<TestInvention>().audMan = testInvention.AddComponent<AudioManager>();
+            testInvention.GetComponent<TestInvention>().audMan.audioDevice = testInvention.AddComponent<AudioSource>();
             testInvention.GetComponent<TestInvention>().audMan.audioDevice.playOnAwake = false;
             testInvention.GetComponent<TestInvention>().audMan.audioDevice.dopplerLevel = 0f;
             testInvention.GetComponent<TestInvention>().audMan.audioDevice.spatialBlend = 1f;
@@ -1181,7 +1187,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), fakestudentInvent.transform, worldPositionStays: false);
             fakestudentInvent.name = "Studentcrow";
             fakestudentInvent.CreateTinkerneeringObject<FakeStudentInvention>("PlayableCharsInvention_Studentcrow", "Can fake Baldi likely from a far hallway,\nbut not that sturdy enough to make Baldi recognize it as a \"fake\".", 
-                acceptables: [new(foodScrap, 25), new(woodScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value]
+                acceptables: [new(foodScrap, 10), new(woodScrap, 2)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value]
             fakestudentInvent.gameObject.layer = 0;
             SpriteRenderer rend = fakestudentInvent.GetComponentInChildren<SpriteRenderer>();
             rend.sprite = assetMan.Get<Sprite>("Inventions/StudentcrowFake");
@@ -1192,7 +1198,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             realstudentInvent.name = "False Student";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), realstudentInvent.transform, worldPositionStays: false);
             realstudentInvent.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowReal", "More better than the Studentcrow,\ncan fake Baldi from any directions!", 
-                acceptables: [new(foodScrap, 20), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 5)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value]
+                acceptables: [new(foodScrap, 5), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 3)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value]
             realstudentInvent.gameObject.layer = 0;
             rend = realstudentInvent.GetComponentInChildren<SpriteRenderer>();
             rend.sprite = assetMan.Get<Sprite>("Inventions/StudentcrowReal");
@@ -1201,7 +1207,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             Destroy(realstudentApple.GetComponent<RealStudentInvention>());
             realstudentApple.name = "A False Student Containing An Apple";
             realstudentApple.CreateTinkerneeringObject<RealStudentInvention>("PlayableCharsInvention_StudentcrowApple", "More better than the Studentcrow,\ncan give Baldi an apple after it got attacked!", 
-                acceptables: [new(foodScrap, 20), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 5), new(appleScrap, 1)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, ItemMetaStorage.Instance.FindByEnum(Items.Apple).value]
+                acceptables: [new(foodScrap, 5), new(zestyScrap, 3), new(woodScrap, 2), new(plasticScrap, 3), new(appleScrap, 1)]); // [ItemMetaStorage.Instance.FindByEnum(Items.NanaPeel).value, ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, ItemMetaStorage.Instance.FindByEnum(Items.Apple).value]
             realstudentApple.gameObject.layer = 0;
             realstudentApple.GetComponent<RealStudentInvention>().Apple = true;
             GameObject bonusqGen = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1210,12 +1216,12 @@ ItemSlotLeft/ItemSlotRight to Select";
             bonusqGen.name = "Bonus Question Generator";
             Instantiate(Resources.FindObjectsOfTypeAll<GameObject>().ToList().Find(x => x.name == "TapePlayer").transform.GetComponentInChildren<SpriteRenderer>(), bonusqGen.transform, worldPositionStays: false);
             bonusqGen.CreateTinkerneeringObject<MathMachineRegen>("PlayableCharsInvention_BonusQGenerator", "Makes answered math machines contain a bonus question\nwithout collecting all notebooks!", RoomCategory.Class,
-                new(techScrap, 16), new(soundScrap, 10), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
+                new(techScrap, 3), new(soundScrap, 9), new(drinkScrap, 1)); // [ItemMetaStorage.Instance.FindByEnum(Items.Scissors).value, ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value]
             bonusqGen.GetComponent<MathMachineRegen>().render = bonusqGen.GetComponentInChildren<SpriteRenderer>();
             bonusqGen.GetComponent<MathMachineRegen>().render.sprite = assetMan.Get<Sprite>("Inventions/BonusGen");
             bonusqGen.GetComponent<MathMachineRegen>().render.transform.localPosition = Vector3.down * 0.5f;
             bonusqGen.GetComponent<MathMachineRegen>().audMan = bonusqGen.AddComponent<PropagatedAudioManager>();
-            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice = gameObject.AddComponent<AudioSource>();
+            bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice = bonusqGen.AddComponent<AudioSource>();
             bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.spatialBlend = 1f;
             bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.playOnAwake = false;
             bonusqGen.GetComponent<MathMachineRegen>().audMan.audioDevice.dopplerLevel = 0f;
@@ -1241,7 +1247,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             meshrend.material = hack;
             hackomatic.name = "Hack-O-Matic";
             hackomatic.CreateTinkerneeringObject<HackOMatic>("PlayableCharsInvention_HackOMaticKit", "When built, will place a fixture on a nearby button and give you the Hack-O-Matic Button, when pressed, will activate the button the Fixture is placed on.",
-                acceptables: [new(teleporterScrap, 2), new(techScrap, 15), new(soundScrap, 2), new(drinkScrap, 1)]); /* [
+                acceptables: [new(teleporterScrap, 2), new(techScrap, 3), new(soundScrap, 2), new(drinkScrap, 1)]); /* [
                 ItemMetaStorage.Instance.FindByEnum(Items.Teleporter).value,
                 ItemMetaStorage.Instance.FindByEnum(Items.DoorLock).value,
                 ItemMetaStorage.Instance.FindByEnum(Items.AlarmClock).value,

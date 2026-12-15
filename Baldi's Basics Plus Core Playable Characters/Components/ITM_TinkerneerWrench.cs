@@ -39,7 +39,7 @@ public class ITM_TinkerneerWrench : Item
     {
         this.pm = pm;
         var manager = pm.GetComponent<TinkererManagerComponent>();
-        if (manager == null)
+        if (manager == null || pm.Am.Multiplier == 0f)
         {
             CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);
             Destroy(gameObject);
@@ -48,7 +48,7 @@ public class ITM_TinkerneerWrench : Item
         if (Physics.Raycast(pm.transform.position, CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward, out var hit, pm.pc.Reach, pm.pc.ClickLayers))
         {
             Pickup pickup = hit.transform.GetComponent<Pickup>();
-            if (pickup != null && pickup.free && pickup.transform.GetComponentInParent<StorageLocker>() == null)
+            if (pickup != null && pickup.free && pickup.transform.GetComponentInParent<StorageLocker>() == null && !pm.plm.Entity.Squished)
             {
                 if (!manager.SalvageToInventory(pickup))
                     CoreGameManager.Instance.audMan.PlaySingle(errorMaybe);

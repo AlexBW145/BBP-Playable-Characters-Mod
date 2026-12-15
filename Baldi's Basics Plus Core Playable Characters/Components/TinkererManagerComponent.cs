@@ -216,6 +216,7 @@ public class TinkererCraftHUD : MonoBehaviour
     private TinkerneerObject SelectedInventionObject => inventionsAvailable[selection];
     private ITM_TinkerneerWrench wrenchInstance;
     private TinkererManagerComponent managerInstance;
+    private PlayerManager pm;
     private int selection;
     [SerializeField] internal TooltipController tooltipMan;
     private TinkerneerObject[] inventionsAvailable;
@@ -224,6 +225,7 @@ public class TinkererCraftHUD : MonoBehaviour
     public void Initialize(TinkererManagerComponent man, ITM_TinkerneerWrench wrenchInst, List<TinkerneerObject> inventionsAvailable)
     {
         managerInstance = man;
+        pm = man.GetComponent<PlayerManager>();
         instructionsTxt.text = $"{InputManager.Instance.GetInputButtonName("Interact", "InGame", false)} to Craft\n{InputManager.Instance.GetInputButtonName("Pause", "InGame", false)} to Stop\n{InputManager.Instance.GetInputButtonName("MapZoomNeg", "InGame", false)}/{InputManager.Instance.GetInputButtonName("MapZoomPos", "InGame", false)} to Switch Selection";
         wrenchInstance = wrenchInst;
         this.inventionsAvailable = inventionsAvailable.ToArray();
@@ -258,11 +260,10 @@ public class TinkererCraftHUD : MonoBehaviour
     private void Update()
     {
         if (wrenchInstance == null) return;
-        if (InputManager.Instance.GetDigitalInput("Pause", true))
+        if (InputManager.Instance.GetDigitalInput("Pause", true) || pm.Am.Multiplier == 0f)
             wrenchInstance.StopThinking(false);
-        else if (InputManager.Instance.GetDigitalInput("Interact", true))
+        else if (inventions.Count != 0 && InputManager.Instance.GetDigitalInput("Interact", true))
         {
-            var pm = managerInstance.GetComponent<PlayerManager>();
             var cell = pm.ec.CellFromPosition(pm.transform.position + CoreGameManager.Instance.GetCamera(pm.playerNumber).transform.forward * 5f);
             List<TinkererScrapPartCraftInfo> requiredItems = SelectedInventionObject.ScrapsRequiredToCraft.ToList();
             if (!wrenchInstance.HasRequiredItems(managerInstance, requiredItems) || !SelectedInventionObject.AppropriateLocation(cell, pm) ||
@@ -308,6 +309,10 @@ public class TinkererCraftHUD : MonoBehaviour
             var but = scrapCostInst.GetComponentInChildren<StandardMenuButton>(true);
             but.OnHighlight = new();
             but.OnHighlight.AddListener(() => tooltipMan.UpdateTooltip($"{LocalizationManager.Instance.GetLocalizedText(scrapCost.scrappart.nameKey)}\n\n{LocalizationManager.Instance.GetLocalizedText(scrapCost.scrappart.descKey)}"));
+            but.OffHighlight = new();
+            but.OffHighlight.AddListener(tooltipMan.CloseTooltip);
+            scrapCostInst.gameObject.SetActive(true);
+            scrapCosts.Add(scrapCostInst);
         }
     }
 
