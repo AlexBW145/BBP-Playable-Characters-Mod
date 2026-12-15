@@ -926,8 +926,17 @@ There will be improvements and additions once new updates come out, but some cha
             textui.fontSize = 12f;
             textui.text = "0X";
             textui.alignment = TextAlignmentOptions.Bottom;
-            craftHUD.inventoryContent = scrapinventory.rectTransform;
-            StandardMenuButton tooltipBut = craftHUD.scrapInventoryPre.gameObject.AddComponent<StandardMenuButton>();
+            craftHUD.inventoryContent = content;
+            var tooltipButRect = new GameObject("TooltipHover", typeof(RectTransform), typeof(CanvasRenderer)).GetComponent<RectTransform>();
+            tooltipButRect.SetParent(craftHUD.scrapInventoryPre, false);
+            tooltipButRect.anchorMin = Vector2.zero;
+            tooltipButRect.anchorMax = Vector2.one;
+            tooltipButRect.pivot = Vector2.one / 2f;
+            tooltipButRect.anchoredPosition3D = Vector3.zero;
+            tooltipButRect.sizeDelta = Vector2.zero;
+            tooltipButRect.gameObject.layer = uiLayer;
+            tooltipButRect.transform.localScale = Vector3.one;
+            StandardMenuButton tooltipBut = tooltipButRect.gameObject.AddComponent<StandardMenuButton>();
             tooltipBut.eventOnHigh = true;
             tooltipBut.gameObject.AddComponent<Image>().color = Color.yellow - new Color(0f, 0f, 0f, 1f);
 
@@ -935,7 +944,7 @@ There will be improvements and additions once new updates come out, but some cha
             scrapCosts.transform.SetParent(baseImage, false);
             scrapCosts.gameObject.layer = uiLayer;
             scrapCosts.color = new(0.3f, 0.3f, 0.3f, 1f);
-            scrapCosts.rectTransform.anchorMin = scrapinventory.rectTransform.anchorMax = scrapinventory.rectTransform.pivot = new(1f, 0f);
+            scrapCosts.rectTransform.anchorMin = scrapCosts.rectTransform.anchorMax = scrapCosts.rectTransform.pivot = new(1f, 0f);
             scrapCosts.rectTransform.sizeDelta = new(20f, 210f);
             scrapCosts.rectTransform.anchoredPosition = new(-235f, 5f);
             scrapCosts.rectTransform.localScale = Vector3.one;
@@ -980,8 +989,17 @@ There will be improvements and additions once new updates come out, but some cha
             textui.fontSizeMax = 18f;
             textui.text = "0/30";
             textui.alignment = TextAlignmentOptions.Bottom;
-            craftHUD.scrapCostContent = scrapCosts.rectTransform;
-            tooltipBut = craftHUD.scrapCostPre.gameObject.AddComponent<StandardMenuButton>();
+            craftHUD.scrapCostContent = content;
+            tooltipButRect = new GameObject("TooltipHover", typeof(RectTransform), typeof(CanvasRenderer)).GetComponent<RectTransform>();
+            tooltipButRect.SetParent(craftHUD.scrapCostPre, false);
+            tooltipButRect.anchorMin = Vector2.zero;
+            tooltipButRect.anchorMax = Vector2.one;
+            tooltipButRect.pivot = Vector2.one / 2f;
+            tooltipButRect.anchoredPosition3D = Vector3.zero;
+            tooltipButRect.sizeDelta = Vector2.zero;
+            tooltipButRect.gameObject.layer = uiLayer;
+            tooltipButRect.transform.localScale = Vector3.one;
+            tooltipBut = tooltipButRect.gameObject.AddComponent<StandardMenuButton>();
             tooltipBut.eventOnHigh = true;
             tooltipBut.gameObject.AddComponent<Image>().color = Color.yellow - new Color(0f, 0f, 0f, 1f);
 
@@ -1035,10 +1053,10 @@ There will be improvements and additions once new updates come out, but some cha
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipRect", tooltip);
             craftHUD.tooltipMan.ReflectionSetVariable("tooltipBgRect", icon.rectTransform);
 
-            var cursor = craftHUD.gameObject.AddComponent<CursorInitiator>();
-            cursor.cursorPre = Resources.FindObjectsOfTypeAll<CursorController>().Last(x => x.name == "CursorOrigin" && x.IsPrefab());
-            cursor.graphicRaycaster = wrench.hudPre.GetComponent<GraphicRaycaster>();
-            cursor.screenSize = wrench.hudPre.GetComponent<CanvasScaler>().referenceResolution;
+            craftHUD.cursorInit = craftHUD.gameObject.AddComponent<CursorInitiator>();
+            craftHUD.cursorInit.cursorPre = Resources.FindObjectsOfTypeAll<CursorController>().Last(x => x.name == "CursorOrigin" && x.IsPrefab());
+            craftHUD.cursorInit.graphicRaycaster = wrench.hudPre.GetComponent<GraphicRaycaster>();
+            craftHUD.cursorInit.screenSize = wrench.hudPre.GetComponent<CanvasScaler>().referenceResolution;
 
             textui = new GameObject("Title", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             textui.rectTransform.SetParent(baseImage, false);

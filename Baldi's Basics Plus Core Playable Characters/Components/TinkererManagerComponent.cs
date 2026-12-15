@@ -219,11 +219,12 @@ public class TinkererCraftHUD : MonoBehaviour
     private int selection;
     [SerializeField] internal TooltipController tooltipMan;
     private TinkerneerObject[] inventionsAvailable;
+    [SerializeField] internal CursorInitiator cursorInit;
 
     public void Initialize(TinkererManagerComponent man, ITM_TinkerneerWrench wrenchInst, List<TinkerneerObject> inventionsAvailable)
     {
         managerInstance = man;
-        instructionsTxt.text = $"{InputManager.Instance.GetInputButtonName("InGame", false, "Interact")} to Craft\n{InputManager.Instance.GetInputButtonName("InGame", false, "Pause")} to Stop\n{InputManager.Instance.GetInputButtonName("InGame", false, "ItemLeft")}/{InputManager.Instance.GetInputButtonName("InGame", false, "ItemRight")} to Switch Selection";
+        instructionsTxt.text = $"{InputManager.Instance.GetInputButtonName("Interact", "InGame", false)} to Craft\n{InputManager.Instance.GetInputButtonName("Pause", "InGame", false)} to Stop\n{InputManager.Instance.GetInputButtonName("MapZoomNeg", "InGame", false)}/{InputManager.Instance.GetInputButtonName("MapZoomPos", "InGame", false)} to Switch Selection";
         wrenchInstance = wrenchInst;
         this.inventionsAvailable = inventionsAvailable.ToArray();
         foreach (var invention in inventionsAvailable)
@@ -237,11 +238,13 @@ public class TinkererCraftHUD : MonoBehaviour
         foreach (var scrap in managerInstance.partsInInv)
         {
             var scrapInv = Instantiate(scrapInventoryPre, inventoryContent);
-            scrapInv.GetComponentInChildren<Image>(true).sprite = scrap.Key.sprIcon;
+            scrapInv.Find("Image").GetComponent<Image>().sprite = scrap.Key.sprIcon;
             scrapInv.GetComponentInChildren<TMP_Text>(true).text = $"{scrap.Value}X";
-            var but = scrapInv.GetComponent<StandardMenuButton>();
+            var but = scrapInv.GetComponentInChildren<StandardMenuButton>(true);
             but.OnHighlight = new();
             but.OnHighlight.AddListener(() => tooltipMan.UpdateTooltip($"{LocalizationManager.Instance.GetLocalizedText(scrap.Key.nameKey)}\n\n{LocalizationManager.Instance.GetLocalizedText(scrap.Key.descKey)}"));
+            but.OffHighlight = new();
+            but.OffHighlight.AddListener(tooltipMan.CloseTooltip);
             scrapInv.gameObject.SetActive(true);
             scrapInventories.Add(scrapInv);
         }
@@ -249,13 +252,14 @@ public class TinkererCraftHUD : MonoBehaviour
             SwitchSelection();
         else
             inventionDesc.text = LocalizationManager.Instance.GetLocalizedText("TinkererCraftHUD_NoAvailableCrafts");
+        CoreGameManager.Instance.disablePause = true;
     }
 
     private void Update()
     {
         if (wrenchInstance == null) return;
         if (InputManager.Instance.GetDigitalInput("Pause", true))
-            wrenchInstance.StopThinking(true);
+            wrenchInstance.StopThinking(false);
         else if (InputManager.Instance.GetDigitalInput("Interact", true))
         {
             var pm = managerInstance.GetComponent<PlayerManager>();
@@ -272,17 +276,21 @@ public class TinkererCraftHUD : MonoBehaviour
         }
         else if (inventions.Count != 0)
         {
-            if (InputManager.Instance.GetDigitalInput("ItemLeft", true))
+            if (InputManager.Instance.GetDigitalInput("MapZoomNeg", true))
                 SwitchSelection(-1);
-            else if (InputManager.Instance.GetDigitalInput("ItemRight", true))
+            else if (InputManager.Instance.GetDigitalInput("MapZoomPos", true))
                 SwitchSelection(1);
         }
     }
 
     private void SwitchSelection(int index = 0)
     {
-        if (index < 0 || index >= inventions.Count) return;
         selection += index;
+        if (selection < 0)
+            selection = 0;
+        else if (selection >= inventions.Count)
+            selection = inventions.Count - 1;
+        inventionsScrollRect.horizontalScrollbar.value = (float)selection / inventions.Count;
         inventions.DoIf(i => i != SelectedInventionTransform, i => i.GetComponent<Image>().color = Color.gray - new Color(0f, 0f, 0f, .75f));
         SelectedInventionTransform.GetComponent<Image>().color = Color.white;
         inventionDesc.text = $"{LocalizationManager.Instance.GetLocalizedText(SelectedInventionObject.localName)}\n\n{LocalizationManager.Instance.GetLocalizedText(SelectedInventionObject.localDesc)}";
@@ -293,13 +301,19 @@ public class TinkererCraftHUD : MonoBehaviour
         {
             managerInstance.partsInInv.TryGetValue(scrapCost.scrappart, out int inInventory);
             var scrapCostInst = Instantiate(scrapCostPre, scrapCostContent);
-            scrapCostInst.GetComponentInChildren<Image>(true).sprite = scrapCost.scrappart.sprIcon;
+            scrapCostInst.Find("Image").GetComponent<Image>().sprite = scrapCost.scrappart.sprIcon;
             scrapCostInst.GetComponentInChildren<TMP_Text>(true).text = $"{inInventory}/{scrapCost.craftamount}";
             if (inInventory < scrapCost.craftamount)
                 scrapCostInst.GetComponentInChildren<TMP_Text>(true).color = Color.red;
-            var but = scrapCostInst.GetComponent<StandardMenuButton>();
+            var but = scrapCostInst.GetComponentInChildren<StandardMenuButton>(true);
             but.OnHighlight = new();
             but.OnHighlight.AddListener(() => tooltipMan.UpdateTooltip($"{LocalizationManager.Instance.GetLocalizedText(scrapCost.scrappart.nameKey)}\n\n{LocalizationManager.Instance.GetLocalizedText(scrapCost.scrappart.descKey)}"));
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (wrenchInstance != null)
+            CoreGameManager.Instance.disablePause = false;
     }
 }
