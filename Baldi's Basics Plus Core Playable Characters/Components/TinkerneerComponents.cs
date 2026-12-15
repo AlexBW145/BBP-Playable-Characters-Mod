@@ -21,12 +21,10 @@ public class TestInvention : TinkerneerObject, IItemAcceptor
     [SerializeField] internal SpriteRenderer render;
     private bool playing;
     [SerializeField] internal SoundObject insertTape, playTape = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "AntiHearing" && x.IsPrefab());
-    private PlayerManager whoInvented;
     [SerializeField] internal Sprite playSpr, closedSpr;
     [SerializeField] private float time = 30f;
     public override void Create(ItemManager itm)
     {
-        whoInvented = itm.pm;
         ec = itm.pm.ec;
         dijkstraMap = new DijkstraMap(ec, PathType.Const, int.MaxValue, base.transform);
         InsertItem(itm.pm, ec);
