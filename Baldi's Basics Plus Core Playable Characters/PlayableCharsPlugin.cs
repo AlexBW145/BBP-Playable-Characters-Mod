@@ -173,6 +173,8 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "MagicWand_Small.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "HackOMaticButtonIcon_Large.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "Inventions", "HackOMaticButtonIcon_Small.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "QuestSpoilers", "OpuntiaQuest", "OpuntiaQuestItem_Large.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "QuestSpoilers", "OpuntiaQuest", "OpuntiaQuestItem_Small.png"),
 
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "InventionPlayerOpen.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "Inventions", "InventionPlayerClosed.png"),
@@ -240,6 +242,8 @@ There will be improvements and additions once new updates come out, but some cha
                 "Items/MagicalStudentWand_Small",
                 "Items/HackOMatic_Large",
                 "Items/HackOMatic_Small",
+                "Items/OpuntiaQuestItem_Large",
+                "Items/OpuntiaQuestItem_Small",
 
                 "Inventions/TapeQuarterPlayerOpen",
                 "Inventions/TapeQuarterPlayerClosed",
@@ -288,7 +292,7 @@ There will be improvements and additions once new updates come out, but some cha
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bloom.wav"), "Sfx_Opuntia_Bloom", SoundType.Effect, Color.white, 0.91f),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bounce.wav"), "Sfx_Opuntia_Bounce", SoundType.Effect, Color.white, 0f /*0.63f*/),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Appear.wav"), "Sfx_Opuntia_QuestIntro", SoundType.Effect, Color.white, 0f),
-                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Yay.wav"), "Sfx_Opuntia_QuestYay", SoundType.Voice, Color.white, 0f),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Yay.wav"), "Sfx_Opuntia_QuestYay", SoundType.Voice, Color.white),
             ],
             [
                 "Music/NewPlayerUnlocked",
@@ -320,7 +324,7 @@ There will be improvements and additions once new updates come out, but some cha
             assetMan.AddRange<Texture2D>([
                 AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpikes.png"),
                 AssetLoader.TextureFromMod(this, "Texture2D", "OpuntiaSpores.png"),
-                AssetLoader.TextureFromMod(this, "Texture2D", "quest_dirtground.png"),
+                AssetLoader.TextureFromMod(this, "Texture2D", "QuestSpoilers", "OpuntiaQuest", "quest_dirtground.png"),
 
                 AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticFixture.png"),
                 AssetLoader.TextureFromMod(this, "Texture2D", "Inventions", "HackOMaticFixture_ColorGuide.png"),
@@ -337,6 +341,7 @@ There will be improvements and additions once new updates come out, but some cha
                     "Items/HackOMatic_Large/ColorGuide",
                     "Items/HackOMatic_Small/ColorGuide"
                     ]);
+            assetMan.Add("Quest/Opuntia/Spritesheet", AssetLoader.SpritesFromSpritesheet(5, 1, 42f, new(0.5f, 0.835f), AssetLoader.TextureFromMod(this, "Texture2D", "QuestSpoilers", "OpuntiaQuest", "OpuntiaQuestSheet.png")));
 
             var itm = ItemMetaStorage.Instance;
             itm.FindByEnum(Items.Teleporter).tags.Add("playablechars_tinkererscrapparts:teleporterfrags");
@@ -432,13 +437,16 @@ There will be improvements and additions once new updates come out, but some cha
             questObj.ConvertToPrefab(true);
             OpuntiaObject opuntiaQuest = questObj.AddComponent<OpuntiaObject>();
             opuntiaQuest.coverage = CellCoverage.Down;
-            opuntiaQuest.tileShapeMask = TileShapeMask.Open;
+            opuntiaQuest.tileShapeMask = TileShapeMask.Open | TileShapeMask.Single | TileShapeMask.Corner;
             opuntiaQuest.animator = opuntiaQuest.gameObject.AddComponent<CustomSpriteRendererAnimator>();
+            var sprites = assetMan.Get<Sprite[]>("Quest/Opuntia/Spritesheet");
             opuntiaQuest.animator.LoadAnimations(new()
             {
-                { "PreIntro", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) },
-                { "ItemUsageIntro", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) },
-                { "ItemUsageLoop", new SpriteAnimation(1, AssetFinder.FindAllOfTypeWithName<Sprite>("AlarmClock_Sheet_0", true)) }
+                { "PreIntro", new SpriteAnimation(1, [sprites[0]]) },
+                { "ItemUsageIntro", new SpriteAnimation([sprites[1], sprites[2]], 0.2f) },
+                { "Jumping", new SpriteAnimation(1, [sprites[4]]) },
+                { "LookAround", new SpriteAnimation([sprites[0], sprites[1], sprites[0], sprites[2], sprites[0]], 2.5f) },
+                { "Thanking", new SpriteAnimation(1, [sprites[3]]) }
             });
             var opuntiaQuestTrigger = opuntiaQuest.gameObject.AddComponent<CapsuleCollider>();
             opuntiaQuestTrigger.isTrigger = true;
@@ -457,22 +465,24 @@ There will be improvements and additions once new updates come out, but some cha
             opuntiaQuest.jumpSnd = assetMan.Get<SoundObject>("Opuntia/Bounce");
             opuntiaQuest.introSnd = assetMan.Get<SoundObject>("Quest/Opuntia/Intro");
             opuntiaQuest.yaySnd = assetMan.Get<SoundObject>("Quest/Opuntia/Yay");
+            opuntiaQuest.yaySnd.soundKey = "Vfx_Student_Yay";
+            opuntiaQuest.landSnd = assetMan.Get<SoundObject>("Opuntia/BloomEffect");
             SpriteRenderer questSpriteRenderer = new GameObject("SpriteRenderer", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             questSpriteRenderer.transform.SetParent(opuntiaQuest.transform, false);
             opuntiaQuest.animator.renderer = questSpriteRenderer;
-            questSpriteRenderer.transform.localPosition = Vector3.up * 3.5f;
+            questSpriteRenderer.transform.localPosition = Vector3.up * 5f;
             questSpriteRenderer.material = AssetFinder.FindOfTypeWithName<Material>("SpriteStandard_Billboard", true);
             questSpriteRenderer.gameObject.layer = LayerMask.NameToLayer("Billboard");
             var acceptable = Instantiate(AssetFinder.FindOfTypeWithName<ITM_Acceptable>("Quarter", true), MTM101BaldiDevAPI.prefabTransform, false);
             acceptable.gameObject.name = "Opuntia Quest Item";
             ItemObject questItem = new ItemBuilder(Info)
                 .SetNameAndDescription("Itm_OpuntiaQuestKey", "Desc_OpuntiaQuestKey")
-                .SetSprites(assetMan.Get<Sprite>("Items/Present_Small"), assetMan.Get<Sprite>("Items/Present_Large"))
+                .SetSprites(assetMan.Get<Sprite>("Items/OpuntiaQuestItem_Small"), assetMan.Get<Sprite>("Items/OpuntiaQuestItem_Large"))
                 .SetEnum("OpuntiaQuestKey")
                 .SetGeneratorCost(ItemMetaStorage.Instance.FindByEnum(Items.lostItem0).generatorCost)
                 .SetItemComponent(acceptable)
                 .SetShopPrice(0)
-                .SetMeta(ItemFlags.None, ["quest", "clothing"])
+                .SetMeta(ItemFlags.None, ["quest", "clothing", "recchars:gifter_blacklist"])
                 .Build();
             acceptable.ReflectionSetVariable("item", questItem.itemType);
             var playgroundPre = AssetFinder.FindOfTypeWithName<RoomFunctionContainer>("PlaygroundRoomFunction", true);
