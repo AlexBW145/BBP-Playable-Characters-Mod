@@ -69,7 +69,7 @@ namespace BBP_Playables.Core
          * Tinkerneer refresh work is done but needs more inventions in the mod
          * Test Subject is done
          * Speedrunner is done
-         * Opuntia and her quest requires spritework.
+         * Opuntia is done
          */
         private void Awake()
         {
