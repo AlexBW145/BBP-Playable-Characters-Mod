@@ -73,7 +73,8 @@ class ThinkerPatches
         answerText = AccessTools.DeclaredField(typeof(MathMachine), "answerText"),
         countedText = AccessTools.DeclaredField(typeof(BalloonBuster), "countTmp"),
         ___audioManager = AccessTools.DeclaredField(typeof(MatchActivityBalloon), "audioManager"),
-        ___spriteRenderer = AccessTools.DeclaredField(typeof(MatchActivityBalloon), "spriteRenderer");
+        ___spriteRenderer = AccessTools.DeclaredField(typeof(MatchActivityBalloon), "spriteRenderer"),
+        _activityPowered = AccessTools.DeclaredField(typeof(Activity), "powered");
     private static SoundObject cheatedSnd = Resources.FindObjectsOfTypeAll<SoundObject>().ToList().Find(x => x.name == "CashBell");
 
     [HarmonyPatch(nameof(Activity.Completed), [typeof(int), typeof(bool)]), HarmonyPostfix]
@@ -99,10 +100,10 @@ class ThinkerPatches
     }
 
     [HarmonyPatch(typeof(MatchActivityBalloon), nameof(MatchActivityBalloon.RevealConfirm)), HarmonyPostfix]
-    static void IRemember(MatchActivityBalloon __instance, ref MatchActivity ___activity)
+    static void IRemember(MatchActivityBalloon __instance, MatchActivity ___activity)
     {
         var me = PlrPlayableCharacterVars.GetLocalPlayable();
-        if (me == null) return;
+        if (me == null || !(bool)_activityPowered.GetValue(___activity)) return;
         if (__instance.MatchingBalloon.LastChance 
             && me.GetPlayer().plm.Entity.CurrentRoom == ___activity.room && me.GetCurrentPlayable().name.ToLower().Replace(" ", "") == "thethinker")
         {

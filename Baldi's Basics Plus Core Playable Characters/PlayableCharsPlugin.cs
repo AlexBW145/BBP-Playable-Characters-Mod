@@ -1189,7 +1189,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             foodScrap.nameKey = "ScrpPart_Food"; foodScrap.descKey = "ScrpPartDesc_Food"; foodScrap.specificTags = ["food"];
             drinkScrap.nameKey = "ScrpPart_Drink"; drinkScrap.descKey = "ScrpPartDesc_Drink"; drinkScrap.specificTags = ["drink"];
             zestyScrap.nameKey = "ScrpPart_ZestyBar"; zestyScrap.descKey = "ScrpPartDesc_ZestyBar"; zestyScrap.specificItems = [Items.ZestyBar];
-            techScrap.nameKey = "ScrpPart_Technology"; techScrap.descKey = "ScrpPartDesc_Technology"; techScrap.specificTags = ["technology"];
+            techScrap.nameKey = "ScrpPart_Technology"; techScrap.descKey = "ScrpPartDesc_Technology"; techScrap.specificTags = ["technology"]; techScrap.specificItems = [Items.Boots]; // "Techno" Boots
             soundScrap.nameKey = "ScrpPart_Noise"; soundScrap.descKey = "ScrpPartDesc_Noise"; soundScrap.specificTags = ["makes_noise"]; soundScrap.specificItems = [Items.Tape];
             teleporterScrap.nameKey = "ScrpPart_Teleporter"; teleporterScrap.descKey = "ScrpPartDesc_Teleporter"; teleporterScrap.specificItems = [Items.Teleporter]; teleporterScrap.specificTags = ["playablechars_tinkererscrapparts:teleporterfrags"];
             bootsScrap.nameKey = "ScrpPart_Cloth"; bootsScrap.descKey = "ScrpPartDesc_Cloth"; bootsScrap.specificTags = ["clothing"];

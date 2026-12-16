@@ -51,13 +51,14 @@ public class ThinkerAbility : PlayableCharacterComponent
     }
     public override void SpoopBegin(BaseGameManager manager) => StartCoroutine(ThinkerDrain());
 
-    private static FieldInfo
+    private readonly static FieldInfo
         ___answerText = AccessTools.DeclaredField(typeof(MathMachine), "answerText"),
         ___answer = AccessTools.DeclaredField(typeof(MathMachine), "answer"),
         ___countTmp = AccessTools.DeclaredField(typeof(BalloonBuster), "countTmp"),
         ___solution = AccessTools.DeclaredField(typeof(BalloonBuster), "solution"),
         ___startingTotal = AccessTools.DeclaredField(typeof(BalloonBuster), "startingTotal"),
-        ___hasActivity = AccessTools.DeclaredField(typeof(RoomController), "hasActivity");
+        ___hasActivity = AccessTools.DeclaredField(typeof(RoomController), "hasActivity"),
+        _activityPowered = AccessTools.DeclaredField(typeof(Activity), "powered");
     private LayerMask layerMask = LayerMask.GetMask("Default", "Block Raycast", "Windows");
 
     private void Update()
@@ -79,43 +80,46 @@ public class ThinkerAbility : PlayableCharacterComponent
 
             if (mathMachineVisible && (bool)___hasActivity.GetValue(pm.plm.Entity.CurrentRoom))
             {
-                timeLooking += (1f + (0.25f * StickerManager.Instance.StickerValue(fast))) * (pm.PlayerTimeScale * Time.deltaTime);
-                if (timeLooking > 1f && _hitTransforms.Exists(x => x.gameObject.GetComponentInParent<Activity>() != null))
+                Activity machine = _hitTransforms.FirstOrDefault(x => x.gameObject.GetComponentInParent<Activity>() != null)?.gameObject?.GetComponentInParent<Activity>();
+                if (machine && (bool)_activityPowered.GetValue(machine))
                 {
-                    Activity machine = _hitTransforms.Find(x => x.gameObject.GetComponentInParent<Activity>() != null).gameObject.GetComponentInParent<Activity>();
-                    if (machine is MathMachine)
+                    timeLooking += (1f + (0.25f * StickerManager.Instance.StickerValue(fast))) * (pm.PlayerTimeScale * Time.deltaTime);
+                    if (timeLooking > 1f && _hitTransforms.Exists(x => x.gameObject.GetComponentInParent<Activity>() != null))
                     {
-                        MathMachine mathMachine = machine as MathMachine;
-                        TMP_Text answer = (TMP_Text)___answerText.GetValue(mathMachine);
-                        if (answer.text == "?")
+                        if (machine is MathMachine)
                         {
-                            int correct = (int)___answer.GetValue(mathMachine);
-                            answer.text = correct.ToString();
-                            answer.color = Color.green;
-                            // 10+ answers from Times are fucky...
-                            answer.autoSizeTextContainer = false;
-                            answer.autoSizeTextContainer = true;
-                            mathMachine.gameObject.GetComponent<AudioManager>().PlaySingle(cheatedSnd);
-                            AchievementTracker.Instance?.QueueAchievement((int)AchievementTracker.AchievementQueue.NOCHEATING_CHEATED);
+                            MathMachine mathMachine = machine as MathMachine;
+                            TMP_Text answer = (TMP_Text)___answerText.GetValue(mathMachine);
+                            if (answer.text == "?")
+                            {
+                                int correct = (int)___answer.GetValue(mathMachine);
+                                answer.text = correct.ToString();
+                                answer.color = Color.green;
+                                // 10+ answers from Times are fucky...
+                                answer.autoSizeTextContainer = false;
+                                answer.autoSizeTextContainer = true;
+                                mathMachine.gameObject.GetComponent<AudioManager>().PlaySingle(cheatedSnd);
+                                AchievementTracker.Instance?.QueueAchievement((int)AchievementTracker.AchievementQueue.NOCHEATING_CHEATED);
+                            }
+                            else
+                                timeLooking = 0f;
                         }
-                        else
-                            timeLooking = 0f;
-                    }
-                    else if (machine is BalloonBuster)
-                    {
-                        BalloonBuster busterMachine = machine as BalloonBuster;
-                        TMP_Text answer = (TMP_Text)___countTmp.GetValue(busterMachine);
-                        int correct = (int)___solution.GetValue(busterMachine);
-                        if (answer.text == "")
+                        else if (machine is BalloonBuster)
                         {
-                            int alltotal = (int)___startingTotal.GetValue(busterMachine);
-                            answer.text = (alltotal - correct).ToString();
-                            answer.color = Color.green;
-                            busterMachine.gameObject.GetComponent<AudioManager>().PlaySingle(cheatedSnd);
-                            AchievementTracker.Instance?.QueueAchievement((int)AchievementTracker.AchievementQueue.NOCHEATING_CHEATED);
+                            BalloonBuster busterMachine = machine as BalloonBuster;
+                            TMP_Text answer = (TMP_Text)___countTmp.GetValue(busterMachine);
+                            int correct = (int)___solution.GetValue(busterMachine);
+                            if (answer.text == "")
+                            {
+                                int alltotal = (int)___startingTotal.GetValue(busterMachine);
+                                answer.text = (alltotal - correct).ToString();
+                                answer.color = Color.green;
+                                busterMachine.gameObject.GetComponent<AudioManager>().PlaySingle(cheatedSnd);
+                                AchievementTracker.Instance?.QueueAchievement((int)AchievementTracker.AchievementQueue.NOCHEATING_CHEATED);
+                            }
+                            else
+                                timeLooking = 0f;
                         }
-                        else
-                            timeLooking = 0f;
                     }
                 }
             }
