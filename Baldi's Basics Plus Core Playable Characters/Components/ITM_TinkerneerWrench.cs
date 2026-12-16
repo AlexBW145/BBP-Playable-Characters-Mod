@@ -16,13 +16,10 @@ public class ITM_TinkererUnlock : Item
         PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted = true;
         if (pm.gameObject.GetComponent<TinkererManagerComponent>() == null)
             pm.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
-        return true;
-    }
-    public override void PostUse(PlayerManager pm)
-    {
         if (!pm.itm.InventoryFull())
             pm.itm.AddItem(wrench);
         Destroy(gameObject);
+        return true;
     }
 }
 

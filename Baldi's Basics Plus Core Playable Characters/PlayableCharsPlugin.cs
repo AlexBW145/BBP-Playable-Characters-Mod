@@ -162,6 +162,7 @@ There will be improvements and additions once new updates come out, but some cha
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "BackpackerBackpack_Large.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "BackpackerBackpack_Small.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "BackpackerBackpack_SmallOpen.png"),
+                AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "DiplomaItem_TinkererBoost.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "TinkerneerWrench_Large.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 1f, "Texture2D", "TinkerneerWrench_Small.png"),
                 AssetLoader.SpriteFromMod(this, Vector2.one/2f, 50f, "Texture2D", "PartygoerPresent_Large.png"),
@@ -228,6 +229,7 @@ There will be improvements and additions once new updates come out, but some cha
                 "Items/BackpackerBackpack_Large",
                 "Items/BackpackerBackpack_Small",
                 "Items/BackpackerBackpack_SmallOpen",
+                "Items/EngineeringDiploma",
                 "Items/TinkerneerWrench_Large",
                 "Items/TinkerneerWrench_Small",
                 "Items/Present_Large",
@@ -1147,7 +1149,7 @@ ItemSlotLeft/ItemSlotRight to Select";
                     .SetShopPrice(3000)
                     .SetGeneratorCost(75)
                     .SetAsInstantUse()
-                    .SetSprites(assetMan.Get<Sprite>("Items/TinkerneerWrench_Small"), assetMan.Get<Sprite>("Items/TinkerneerWrench_Large"))
+                    .SetSprites(assetMan.Get<Sprite>("Items/TinkerneerWrench_Small"), assetMan.Get<Sprite>("Items/EngineeringDiploma"))
                     .SetMeta(ItemFlags.InstantUse, ["recchars:gifter_blacklist"])
                     .Build();
             ((ITM_TinkererUnlock)tinkererDiploma.item).wrench = assetMan.Get<ItemObject>("TinkerneerWrench");
