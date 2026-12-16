@@ -1,5 +1,6 @@
 ﻿using MTM101BaldAPI;
 using MTM101BaldAPI.Components.Animation;
+using MTM101BaldAPI.Registers;
 using System.Collections;
 using UnityEngine;
 namespace BBP_Playables.Core;
@@ -11,7 +12,8 @@ internal class OpuntiaRoomFunction : RoomFunction
     public override void AfterRoomValuesCalculated(LevelBuilder builder, System.Random rng)
     {
         base.AfterRoomValuesCalculated(builder, rng);
-        if (rng.NextDouble() < (float)0.1f && !OpuntiaObject.Exists)
+        var meta = builder.scene.GetMeta();
+        if (meta?.tags.Contains("main") == true && !OpuntiaObject.Exists && rng.NextDouble() < (float)0.2f)
         {
             builder.PlaceItemInRandomRoom(questItm, true, false, rng);
             var opuObject = builder.InstatiateEnvironmentObject(objectPre.gameObject, room.ControlledRandomEventSafeCellNoGarbage(rng), Direction.North);

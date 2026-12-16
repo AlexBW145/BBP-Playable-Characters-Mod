@@ -1676,12 +1676,14 @@ ItemSlotLeft/ItemSlotRight to Select";
                 {
                     foreach (var level in ld.GetCustomLevelObjects())
                     {
+                        if (level.IsModifiedByMod(Info)) continue;
                         for (int i = 0; i < level.potentialSpecialRooms.Length; i++)
                         {
                             var room = level.potentialSpecialRooms[i];
                             if (questRooms.ContainsKey(room.selection))
                                 room.selection = questRooms[room.selection];
                         }
+                        level.MarkAsModifiedByMod(Info);
                     }
                 }
             });
