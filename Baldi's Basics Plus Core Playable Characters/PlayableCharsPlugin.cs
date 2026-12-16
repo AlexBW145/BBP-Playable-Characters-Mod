@@ -345,8 +345,8 @@ There will be improvements and additions once new updates come out, but some cha
             itm.FindByEnum(Items.Scissors).tags.Add("playablechars_tinkererscrapparts:plastic");
             itm.FindByEnum(Items.PrincipalWhistle).tags.Add("playablechars_tinkererscrapparts:plastic");
             itm.FindByEnum(Items.AlarmClock).tags.Add("playablechars_tinkererscrapparts:plastic");
-            foreach (var key in itm.FindAllWithTags(false, "shape_key"))
-                key.tags.Add("playablechars_tinkererscrapparts:plastic");
+            /*foreach (var key in itm.FindAllWithTags(false, "shape_key"))
+                key.tags.Add("playablechars_tinkererscrapparts:plastic");*/
 
             yield return "Trying to get BBCR Data";
             string path = Path.Combine(Directory.GetParent(Application.persistentDataPath).ToString(), "Baldi's Basics Classic Remastered", "PlayerFile_!UnassignedFile.sav");

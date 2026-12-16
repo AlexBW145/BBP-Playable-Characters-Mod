@@ -1,10 +1,7 @@
-﻿using MTM101BaldAPI.Components;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using TMPro;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace BBP_Playables.Core;
 
@@ -61,7 +58,13 @@ public class ITM_TinkerneerWrench : Item
             foreach (var tinkerobject in TinkerneerObjectsPre)
             {
                 List<TinkererScrapPartCraftInfo> requiredItems = tinkerobject.Value.ScrapsRequiredToCraft.ToList();
-                if (requiredItems.Exists(i => manager.partsInInv.ContainsKey(i.scrappart)))
+                if (requiredItems.Exists(i =>
+                {
+                    if (!manager.partsInInv.ContainsKey(i.scrappart))
+                        return false;
+                    manager.partsInInv.TryGetValue(i.scrappart, out var count);
+                    return count >= Mathf.CeilToInt((float)i.craftamount / 2);
+                }))
                     availableTinkers.Add(tinkerobject.Value);
             }
 #if DEBUG
