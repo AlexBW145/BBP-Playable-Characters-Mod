@@ -54,6 +54,11 @@ public class TinkererManagerComponent : PlayableCharacterComponent
         }
     }
 
+    public void RestoreScrapParts()
+    {
+        partsInInv = new(PlayableCharsPlugin.Instance.gameSave.partsInBackup);
+    }
+
     public bool SalvageToInventory(Pickup pickup)
     {
         var storage = TinkererScrapPartMetaStorage.Instance;

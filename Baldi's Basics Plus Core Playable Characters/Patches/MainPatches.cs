@@ -268,20 +268,90 @@ namespace BBP_Playables.Core.Patches
                 player.gameObject.GetOrAddComponent<PlrPlayableCharacterVars>().Init(player);
             }
         }
-        [HarmonyPatch(typeof(PlayerManager), "Start"), HarmonyPrefix, HarmonyPriority(Priority.High)]
-        static void PatchEmStats(PlayerManager __instance)
+        private static readonly ConstructorInfo labelConstructor = AccessTools.Constructor(typeof(Label), [typeof(int)], false);
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.SpawnPlayers)), HarmonyTranspiler, HarmonyPriority(Priority.High)] // The hotfix with item backups took me almost a day and I hate how item backups are called in.
+        private static IEnumerable<CodeInstruction> PatchPlayers(IEnumerable<CodeInstruction> instructions)
         {
+            CodeInstruction[] instructionsInsertBase = [
+                new CodeInstruction(OpCodes.Ldarg_0),
+                CodeInstruction.LoadField(typeof(CoreGameManager), "players"),
+                new CodeInstruction(OpCodes.Ldloc_1),
+                new CodeInstruction(OpCodes.Ldelem_Ref),
+                new CodeInstruction(OpCodes.Ldarg_0),
+                Transpilers.EmitDelegate(PatchEmStats)
+                ],
+                instructionInsertBackup = [
+                    new CodeInstruction(OpCodes.Ldloc_2),
+                    new CodeInstruction(OpCodes.Ldarg_0),
+                    CodeInstruction.LoadField(typeof(CoreGameManager), "players"),
+                    new CodeInstruction(OpCodes.Ldloc_1),
+                    new CodeInstruction(OpCodes.Ldelem_Ref),
+                    Transpilers.EmitDelegate(RestoreActualVars)
+                    ];
+            return new CodeMatcher(instructions)
+            /*.End().MatchBack(false,
+            new CodeMatch(OpCodes.Ldarg_0),
+            new CodeMatch(CodeInstruction.LoadField(typeof(CoreGameManager), "restoreItemsOnSpawn")),
+            new CodeMatch(x => x.Branches(out Label? label) && label.HasValue))*/
+            .Start().MatchForward(true,
+            new CodeMatch(OpCodes.Ldarg_0),
+            new CodeMatch(CodeInstruction.LoadField(typeof(CoreGameManager), "players")),
+            new CodeMatch(OpCodes.Ldloc_1),
+            new CodeMatch(OpCodes.Ldelem_Ref),
+            new CodeMatch(OpCodes.Ldloc_1),
+            new CodeMatch(CodeInstruction.StoreField(typeof(PlayerManager), nameof(PlayerManager.playerNumber))))
+            .ThrowIfInvalid($"Failed to patch {nameof(CoreGameManager.SpawnPlayers)}!")
+            .Advance(1).InsertAndAdvance(instructionsInsertBase)
+            .MatchForward(true,
+            new CodeMatch(OpCodes.Ldarg_0),
+            new CodeMatch(CodeInstruction.LoadField(typeof(CoreGameManager), "players")),
+            new CodeMatch(OpCodes.Ldloc_1),
+            new CodeMatch(OpCodes.Ldelem_Ref),
+            new CodeMatch(CodeInstruction.LoadField(typeof(PlayerManager), nameof(PlayerManager.itm))),
+            new CodeMatch(OpCodes.Callvirt, AccessTools.Method(typeof(ItemManager), nameof(ItemManager.UpdateTargetInventorySize))))
+            .ThrowIfInvalid($"Failed to patch {nameof(CoreGameManager.SpawnPlayers)}!")
+            .Advance(1).InsertAndAdvance(instructionsInsertBase).InsertAndAdvance(instructionInsertBackup)
+            .MatchForward(true,
+            new CodeMatch(OpCodes.Ldarg_0),
+            new CodeMatch(CodeInstruction.LoadField(typeof(CoreGameManager), "players")),
+            new CodeMatch(OpCodes.Ldloc_1),
+            new CodeMatch(OpCodes.Ldelem_Ref),
+            new CodeMatch(CodeInstruction.LoadField(typeof(PlayerManager), nameof(PlayerManager.itm))),
+            new CodeMatch(OpCodes.Ldloc_2),
+            new CodeMatch(CodeInstruction.LoadField(typeof(PlayerManager), nameof(PlayerManager.itm))),
+            new CodeMatch(CodeInstruction.LoadField(typeof(ItemManager), nameof(ItemManager.items))),
+            new CodeMatch(CodeInstruction.StoreField(typeof(ItemManager), nameof(ItemManager.items))))
+            .ThrowIfInvalid($"Failed to patch {nameof(CoreGameManager.SpawnPlayers)}!")
+            .Advance(1).InsertAndAdvance(instructionsInsertBase).InsertAndAdvance(instructionInsertBackup)
+            .InstructionEnumeration();
+        }
+        private static void RestoreActualVars(PlayerManager prevLevelPlayer, PlayerManager instance)
+        {
+            if (prevLevelPlayer.GetComponent<BackpackerBackpack>() != null && instance.GetComponent<BackpackerBackpack>() != null)
+            {
+                var items = instance.GetComponent<BackpackerBackpack>().items;
+                var prevItems = prevLevelPlayer.GetComponent<BackpackerBackpack>().items;
+                for (int i = 0; i < prevItems.Length; i++)
+                    items[i] = prevItems[i];
+                instance.GetComponent<BackpackerBackpack>().items = items;
+            }
+            if (prevLevelPlayer.GetComponent<TinkererManagerComponent>() != null && instance.GetComponent<TinkererManagerComponent>() != null)
+                instance.GetComponent<TinkererManagerComponent>().partsInInv = new(prevLevelPlayer.GetComponent<TinkererManagerComponent>().partsInInv);
+        }
+        private static void PatchEmStats(PlayerManager instance, CoreGameManager __instance)
+        {
+            instance.gameObject.GetOrAddComponent<PlrPlayableCharacterVars>().Init(instance);
             var originalStats = PlayableCharacterMetaStorage.Instance.Find(x => x.nameLocalizationKey == "The Default" && x.info == PlayableCharsPlugin.Instance.Info).value; // Issue: In game managers that changes player's stats, it will be overwritten by this patch.
             bool[] originalStatsAttained = {
-                __instance.plm.walkSpeed == originalStats.walkSpeed,
-                __instance.plm.runSpeed == originalStats.runSpeed,
-                __instance.plm.staminaDrop == originalStats.staminaDrop,
-                __instance.plm.staminaRise == originalStats.staminaRise,
-                __instance.plm.staminaMax == originalStats.staminaMax
-            };
-            if (__instance.GetMovementStatModifier() != null)
+                    instance.plm.walkSpeed == originalStats.walkSpeed,
+                    instance.plm.runSpeed == originalStats.runSpeed,
+                    instance.plm.staminaDrop == originalStats.staminaDrop,
+                    instance.plm.staminaRise == originalStats.staminaRise,
+                    instance.plm.staminaMax == originalStats.staminaMax
+                };
+            if (instance.GetMovementStatModifier() != null)
             {
-                var statmodifier = __instance.GetMovementStatModifier();
+                var statmodifier = instance.GetMovementStatModifier();
                 if (originalStatsAttained[0])
                     statmodifier.ChangeBaseStat("walkSpeed", PlayableCharsPlugin.Instance.Character.walkSpeed);
                 if (originalStatsAttained[1])
@@ -294,18 +364,18 @@ namespace BBP_Playables.Core.Patches
                     statmodifier.ChangeBaseStat("staminaMax", PlayableCharsPlugin.Instance.Character.staminaMax);
             }
             if (originalStatsAttained[0])
-                __instance.plm.walkSpeed = PlayableCharsPlugin.Instance.Character.walkSpeed;
+                instance.plm.walkSpeed = PlayableCharsPlugin.Instance.Character.walkSpeed;
             if (originalStatsAttained[1])
-                __instance.plm.runSpeed = PlayableCharsPlugin.Instance.Character.runSpeed;
+                instance.plm.runSpeed = PlayableCharsPlugin.Instance.Character.runSpeed;
             if (originalStatsAttained[2])
-                __instance.plm.staminaDrop = PlayableCharsPlugin.Instance.Character.staminaDrop;
+                instance.plm.staminaDrop = PlayableCharsPlugin.Instance.Character.staminaDrop;
             if (originalStatsAttained[3])
-                __instance.plm.staminaRise = PlayableCharsPlugin.Instance.Character.staminaRise;
+                instance.plm.staminaRise = PlayableCharsPlugin.Instance.Character.staminaRise;
             if (originalStatsAttained[4])
-                __instance.plm.staminaMax = PlayableCharsPlugin.Instance.Character.staminaMax;
-            CoreGameManager.Instance.GetHud(__instance.playerNumber).transform.Find("Staminometer").gameObject.SetActive(PlayableCharsPlugin.Instance.Character.staminaMax > 0f);
-            __instance.plm.stamina = PlayableCharsPlugin.Instance.Character.staminaMax;
-            __instance.gameObject.AddComponent(PlayableCharsPlugin.Instance.Character.componentType);
+                instance.plm.staminaMax = PlayableCharsPlugin.Instance.Character.staminaMax;
+            __instance.GetHud(instance.playerNumber).transform.Find("Staminometer").gameObject.SetActive(PlayableCharsPlugin.Instance.Character.staminaMax > 0f);
+            instance.plm.stamina = PlayableCharsPlugin.Instance.Character.staminaMax;
+            instance.gameObject.AddComponent(PlayableCharsPlugin.Instance.Character.componentType);
             bool endless = false;
 #if false
             if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.arcadeendlessforever"))
@@ -314,38 +384,38 @@ namespace BBP_Playables.Core.Patches
             if (!endless)
             {
                 if (!PlayableCharsPlugin.gameStarted)
-                    __instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.Character.slots;
+                    instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.Character.slots;
                 else
-                    __instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.gameSave.prevSlots;
-                __instance.itm.UpdateTargetInventorySize();
-                PlayableCharsPlugin.Instance.gameSave.prevSlots = __instance.itm.defaultInventorySize;
+                    instance.itm.defaultInventorySize = PlayableCharsPlugin.Instance.gameSave.prevSlots;
+                instance.itm.UpdateTargetInventorySize();
+                PlayableCharsPlugin.Instance.gameSave.prevSlots = instance.itm.defaultInventorySize;
                 if (!PlayableCharsPlugin.gameStarted)
                     for (int i = 0; i < PlayableCharsPlugin.Instance.Character.startingItems.Length; i++)
-                        __instance.itm.SetItem(PlayableCharsPlugin.Instance.Character.startingItems[i], i);
+                        instance.itm.SetItem(PlayableCharsPlugin.Instance.Character.startingItems[i], i);
             }
-            __instance.gameObject.GetComponent<PlayableCharacterComponent>()?.Initialize();
+            instance.gameObject.GetComponent<PlayableCharacterComponent>()?.Initialize();
             switch (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", ""))
             {
                 default:
                     if (!endless)
-                        PlayableCharsPlugin.Instance.Character.OnInitAction?.Invoke(__instance, false);
+                        PlayableCharsPlugin.Instance.Character.OnInitAction?.Invoke(instance, false);
                     break;
                 case "thetinkerneer" or "magicalstudent":
-                    __instance.itm.LockSlot(0, true);
+                    instance.itm.LockSlot(0, true);
                     break;
             }
             if (!PlayableCharsPlugin.gameStarted)
-                __instance.itm.selectedItem = 0;
+                instance.itm.selectedItem = 0;
             PlayableCharsPlugin.gameStarted = true;
-            __instance.itm.UpdateItems();
+            instance.itm.UpdateItems();
             if (PlayableCharsPlugin.Instance.Character.name.ToLower().Replace(" ", "") != "thebackpacker" && PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Any(x => x.itemType != Items.None))
                 for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
                     PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i] = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
-            if (PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted && __instance.gameObject.GetComponent<TinkererManagerComponent>() == null)
-                __instance.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
+            if (PlayableCharsPlugin.Instance.gameSave.diplomaWrenchBoosted && instance.gameObject.GetComponent<TinkererManagerComponent>() == null)
+                instance.gameObject.AddComponent<TinkererManagerComponent>().Initialize();
         }
 
-        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.Save)), HarmonyPrefix]
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.Save)), HarmonyPriority(Priority.First), HarmonyPrefix]
         static void SaveBackupBackpack(CoreGameManager __instance)
         {
             if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
@@ -357,7 +427,7 @@ namespace BBP_Playables.Core.Patches
             if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
                 PlayableCharsPlugin.Instance.gameSave.savedParts = new(__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv);
         }
-        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.BackupPlayers)), HarmonyPostfix]
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.BackupPlayers)), HarmonyPriority(Priority.First), HarmonyPostfix]
         static void BackupBackupBackpack(CoreGameManager __instance) // Took me long enough to bugfix a common mistake.
         {
             if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
@@ -370,18 +440,11 @@ namespace BBP_Playables.Core.Patches
                 PlayableCharsPlugin.Instance.gameSave.partsInBackup = new(__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv);
         }
 
-        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.RestorePlayers)), HarmonyPostfix]
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.RestorePlayers)), HarmonyPriority(Priority.First), HarmonyPostfix]
         private static void RestoreBackups(CoreGameManager __instance)
         {
-            if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
-            {
-                var items = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
-                for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
-                    items[i] = PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i];
-                __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items = items;
-            }
-            if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
-                __instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv = new(PlayableCharsPlugin.Instance.gameSave.partsInBackup);
+            __instance.GetPlayer(0).GetComponent<BackpackerBackpack>()?.RestoreItems();
+            __instance.GetPlayer(0).GetComponent<TinkererManagerComponent>()?.RestoreScrapParts();
         }
 
         [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.RemoveItem)), HarmonyPriority(Priority.HigherThanNormal), HarmonyPrefix] // I don't like you.

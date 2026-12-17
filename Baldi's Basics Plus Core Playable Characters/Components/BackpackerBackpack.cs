@@ -52,6 +52,12 @@ public class BackpackerBackpack : PlayableCharacterComponent
         AchievementTracker.Instance?.RegisterAction(AchievementTrack);
     }
 
+    public void RestoreItems()
+    {
+        for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
+            items[i] = PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i];
+    }
+
     private bool open = false;
     public ItemObject[] items = new ItemObject[9];
     public void Open()
