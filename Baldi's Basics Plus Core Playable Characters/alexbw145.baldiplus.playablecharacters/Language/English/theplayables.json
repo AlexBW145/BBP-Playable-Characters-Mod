@@ -1,6 +1,7 @@
 {"items":[
 
 {"key":"Hud_UnlockedPlayableCharacter", "value":"YOU HAVE UNLOCKED\nA NEW PLAYABLE"},
+{"key":"TinkererCraftHUD_Title", "value":"Invention Crafting"},
 {"key":"TinkererCraftHUD_NoAvailableCrafts","value":"Uh oh!\n\nThere is nothing available to look at! Salvage items and one of them may appear to look at."},
 
 {"key":"The Default","value":"The Student"},
@@ -86,6 +87,22 @@
 {"key":"ScrpPartDesc_Glass","value":"Specific scrap part from glass sources such as the Invisibility Elixir, yeowch sharp!"},
 {"key":"ScrpPart_Wood","value":"Piece of Wood"},
 {"key":"ScrpPartDesc_Wood","value":"Specific scrap part from wood sources such as the Dirty Chalk Eraser, self-inserted common resource."},
+
+{"key":"Sfx_Salvaging_JunkFood","value":"[Food salvaged]"},
+{"key":"Sfx_Salvaging_EmptyCanister","value":"[Bottle salvaged]"},
+{"key":"Sfx_Salvaging_Zestypiece","value":"[Zesty bar salvaged]"},
+{"key":"Sfx_Salvaging_ScrapParts","value":"[Tech parts salvaged]"},
+{"key":"Sfx_Salvaging_SoundParts","value":"[Tape unreeled and salvaged]"},
+{"key":"Sfx_Salvaging_TeleporterFrags","value":"[Teleporter fragments salvaged]"},
+{"key":"Sfx_Salvaging_Clothing","value":"[Piece of cloth salvaged]"},
+{"key":"Sfx_Salvaging_RubberPiece","value":"[Stretchy rubber salvaged]"},
+{"key":"Sfx_Salvaging_SharpFrags","value":"[Sharp fragments salvaged]"},
+{"key":"Sfx_Salvaging_PlasticParts","value":"[Plastic salvaged]"},
+{"key":"Sfx_Salvaging_QuarterFrags","value":"[Quarter smashed and salvaged]"},
+{"key":"Sfx_Salvaging_Padlock","value":"[Padlock salvaged]"},
+{"key":"Sfx_Salvaging_UsedUpApple","value":"[Scraped apple salvaged]"},
+{"key":"Sfx_Salvaging_GlassFrags","value":"[Glass shards salvaged]"},
+{"key":"Sfx_Salvaging_WoodParts","value":"[Wooden parts salvaged]"},
 
 {"key":"PlayableCharsInvention_HandmadeTapePlayer","value":"Handmade Tape Player"},
 {"key":"PlayableCharsInventionDesc_HandmadeTapePlayer","value":"The most necessary invention, you can make Baldi lose his hearing anytime with this player."},

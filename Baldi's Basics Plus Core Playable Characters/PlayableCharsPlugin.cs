@@ -38,7 +38,7 @@ namespace BBP_Playables.Core
     {
         private const string PLUGIN_GUID = "alexbw145.baldiplus.playablecharacters";
         private const string PLUGIN_NAME = "Custom Playable Characters in Baldi's Basics Plus (Core - Base Game)";
-        private const string PLUGIN_VERSION = "0.1.6.0"; // UPDATE EVERY TIME!!
+        private const string PLUGIN_VERSION = "0.1.6.1"; // UPDATE EVERY TIME!!
 
         public static PlayableCharsPlugin Instance { get; private set; }
         public static PlayableCharacterMetaStorage playablesMetaStorage { get; private set; } = new PlayableCharacterMetaStorage();
@@ -293,6 +293,22 @@ There will be improvements and additions once new updates come out, but some cha
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "Opuntia_bounce.wav"), "Sfx_Opuntia_Bounce", SoundType.Effect, Color.white, 0f /*0.63f*/),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Appear.wav"), "Sfx_Opuntia_QuestIntro", SoundType.Effect, Color.white, 0f),
                 ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "OpuntiaQuest_Yay.wav"), "Sfx_Opuntia_QuestYay", SoundType.Voice, Color.white),
+
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_JunkFood.wav"), "Sfx_Salvaging_JunkFood", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_EmptyCanister.wav"), "Sfx_Salvaging_EmptyCanister", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_Zestypiece.wav"), "Sfx_Salvaging_Zestypiece", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_ScrapParts.wav"), "Sfx_Salvaging_ScrapParts", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_SoundParts.wav"), "Sfx_Salvaging_SoundParts", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_TeleporterFrags.wav"), "Sfx_Salvaging_TeleporterFrags", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_Clothing.wav"), "Sfx_Salvaging_Clothing", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_RubberPiece.wav"), "Sfx_Salvaging_RubberPiece", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_SharpFrags.wav"), "Sfx_Salvaging_SharpFrags", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_PlasticParts.wav"), "Sfx_Salvaging_PlasticParts", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_QuarterFrags.wav"), "Sfx_Salvaging_QuarterFrags", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_Padlock.wav"), "Sfx_Salvaging_Padlock", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_UsedUpApple.wav"), "Sfx_Salvaging_UsedUpApple", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_GlassFrags.wav"), "Sfx_Salvaging_GlassFrags", SoundType.Effect, Color.white),
+                ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromMod(this, "AudioClip", "ScrapSalvaging", "Salvage_WoodParts.wav"), "Sfx_Salvaging_WoodParts", SoundType.Effect, Color.white),
             ],
             [
                 "Music/NewPlayerUnlocked",
@@ -307,7 +323,23 @@ There will be improvements and additions once new updates come out, but some cha
                 "Opuntia/BloomEffect",
                 "Opuntia/Bounce",
                 "Quest/Opuntia/Intro",
-                "Quest/Opuntia/Yay"
+                "Quest/Opuntia/Yay",
+
+                "Salvaging/JunkFood",
+                "Salvaging/EmptyCanister",
+                "Salvaging/ZestyPiece",
+                "Salvaging/ScrapScrap",
+                "Salvaging/SoundParts",
+                "Salvaging/TeleporterFrags",
+                "Salvaging/Clothing",
+                "Salvaging/RubberPiece",
+                "Salvaging/SharpFrags",
+                "Salvaging/PlasticParts",
+                "Salvaging/QuarterFrags",
+                "Salvaging/Padlock",
+                "Salvaging/UsedUpApple",
+                "Salvaging/GlassFrags",
+                "Salvaging/WoodParts",
             ]);
             List<SoundObject> land = new List<SoundObject>();
             for (int i = 0; i < 5; i++)
@@ -1117,6 +1149,8 @@ There will be improvements and additions once new updates come out, but some cha
             textui.fontSize = 24f;
             textui.text = "Invention Crafting";
             textui.alignment = TextAlignmentOptions.Top;
+            var localizer = textui.gameObject.AddComponent<TextLocalizer>();
+            localizer.key = "TinkererCraftHUD_Title";
 
             textui = new GameObject("Instructions", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             textui.rectTransform.SetParent(baseImage, false);
@@ -1171,21 +1205,21 @@ ItemSlotLeft/ItemSlotRight to Select";
             ];
             #region INVENTIONS
             TinkererScrapPart defaultScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "NullScrap", AssetFinder.FindOfTypeWithName<Sprite>("NoItem_Transparent", true)),
-                foodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Junk Food", assetMan.Get<Sprite>("ScrapParts/JunkFood"), maxCount: 99),
-                drinkScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Empty Canister", assetMan.Get<Sprite>("ScrapParts/EmptyDrink"), maxCount: 99),
-                zestyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Zesty Bar Part", assetMan.Get<Sprite>("ScrapParts/ZestyJunk"), maxCount: 9),
-                techScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Scrap Scrap", assetMan.Get<Sprite>("ScrapParts/Tech"), maxCount: 99),
-                soundScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Audio Scrap", assetMan.Get<Sprite>("ScrapParts/Sound"), maxCount: 18),
-                teleporterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Teleporter Frag", assetMan.Get<Sprite>("ScrapParts/TeleporterFrags"), maxCount: 9),
-                bootsScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Clothing Scrap", assetMan.Get<Sprite>("ScrapParts/Clothing"), maxCount: 99),
-                stretchyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Rubber Scrap", assetMan.Get<Sprite>("ScrapParts/Rubber"), maxCount: 64),
-                sharpScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Sharp Frags", assetMan.Get<Sprite>("ScrapParts/Sharp"), maxCount: 9),
-                plasticScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Plastic Parts", assetMan.Get<Sprite>("ScrapParts/Plastic"), maxCount: 32),
-                quarterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Shiny Quarter", assetMan.Get<Sprite>("ScrapParts/Quarter"), maxCount: 25),
-                padlockScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Padlock", assetMan.Get<Sprite>("ScrapParts/Padlock"), maxCount: 5),
-                appleScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Used Up Apple", assetMan.Get<Sprite>("ScrapParts/Apple"), maxCount: 5),
-                glassScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Glass Frags", assetMan.Get<Sprite>("ScrapParts/GlassFrags"), maxCount: 32),
-                woodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Wood Parts", assetMan.Get<Sprite>("ScrapParts/WoodParts"), maxCount: 99);
+                foodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Junk Food", assetMan.Get<Sprite>("ScrapParts/JunkFood"), assetMan.Get<SoundObject>("Salvaging/JunkFood"), 99),
+                drinkScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Empty Canister", assetMan.Get<Sprite>("ScrapParts/EmptyDrink"), assetMan.Get<SoundObject>("Salvaging/EmptyCanister"), 99),
+                zestyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Zesty Bar Part", assetMan.Get<Sprite>("ScrapParts/ZestyJunk"), assetMan.Get<SoundObject>("Salvaging/ZestyPiece"), 9),
+                techScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Scrap Scrap", assetMan.Get<Sprite>("ScrapParts/Tech"), assetMan.Get<SoundObject>("Salvaging/ScrapScrap"), 99),
+                soundScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Audio Scrap", assetMan.Get<Sprite>("ScrapParts/Sound"), assetMan.Get<SoundObject>("Salvaging/SoundParts"), 18),
+                teleporterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Teleporter Frag", assetMan.Get<Sprite>("ScrapParts/TeleporterFrags"), assetMan.Get<SoundObject>("Salvaging/TeleporterFrags"), 9),
+                bootsScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Clothing Scrap", assetMan.Get<Sprite>("ScrapParts/Clothing"), assetMan.Get<SoundObject>("Salvaging/Clothing"), 99),
+                stretchyScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Rubber Scrap", assetMan.Get<Sprite>("ScrapParts/Rubber"), assetMan.Get<SoundObject>("Salvaging/RubberPiece"), 64),
+                sharpScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Sharp Frags", assetMan.Get<Sprite>("ScrapParts/Sharp"), assetMan.Get<SoundObject>("Salvaging/SharpFrags"), 9),
+                plasticScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Plastic Parts", assetMan.Get<Sprite>("ScrapParts/Plastic"), assetMan.Get<SoundObject>("Salvaging/PlasticParts"), 32),
+                quarterScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Shiny Quarter", assetMan.Get<Sprite>("ScrapParts/Quarter"), assetMan.Get<SoundObject>("Salvaging/QuarterFrags"), 25),
+                padlockScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Padlock", assetMan.Get<Sprite>("ScrapParts/Padlock"), assetMan.Get<SoundObject>("Salvaging/Padlock"), 5),
+                appleScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Used Up Apple", assetMan.Get<Sprite>("ScrapParts/Apple"), assetMan.Get<SoundObject>("Salvaging/UsedUpApple"), 5),
+                glassScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Glass Frags", assetMan.Get<Sprite>("ScrapParts/GlassFrags"), assetMan.Get<SoundObject>("Salvaging/GlassFrags"), 32),
+                woodScrap = ConstructionStuff.CreateTinkererScrapPart(Info, "Wood Parts", assetMan.Get<Sprite>("ScrapParts/WoodParts"), assetMan.Get<SoundObject>("Salvaging/WoodParts"), 99);
             foodScrap.nameKey = "ScrpPart_Food"; foodScrap.descKey = "ScrpPartDesc_Food"; foodScrap.specificTags = ["food"];
             drinkScrap.nameKey = "ScrpPart_Drink"; drinkScrap.descKey = "ScrpPartDesc_Drink"; drinkScrap.specificTags = ["drink"];
             zestyScrap.nameKey = "ScrpPart_ZestyBar"; zestyScrap.descKey = "ScrpPartDesc_ZestyBar"; zestyScrap.specificItems = [Items.ZestyBar];
