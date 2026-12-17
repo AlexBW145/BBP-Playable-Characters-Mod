@@ -14,6 +14,7 @@ using PlusStudioLevelFormat;
 using UnityEngine.UI;
 using BepInEx.Bootstrap;
 using PlusStudioLevelLoader;
+using MonoMod.Utils;
 
 namespace BBP_Playables.Modded.LevelEditor;
 
@@ -25,12 +26,33 @@ internal static class EditorAdds
         AssetLoader.LocalizationFromFunction((lang) => new Dictionary<string, string>()
                 {
                     { "Ed_Tool_item_playablecharacters_unwrappedpresent_Desc", "An leftover wrapping bundle, right click on a item to wrap it up for a specific character." },
-                    { "Ed_Tool_item_playablecharacters_tinkerneerwrench_Desc", "A tinkerneering wrench for a brainiac." },
+                    { "Ed_Tool_item_playablecharacters_tinkerneerwrench_Desc", "A tinkering wrench for a brainiac." },
                     { "Ed_Tool_item_playablecharacters_firewallblaster_Desc", "Only one can set it from \"safe mode\" to \"fire mode\" as holding the \"use item\" input fires many bullets as you like while facing against Principal of the Thing's punishment." },
+                    { "Ed_Tool_item_playablecharacters_tinkererdiploma_Desc", "Allows the player to use the tinkerer's wrench item once obtained, comes with a free wrench too!" },
 
                     { "Ed_Tool_structure_playablecharacters_restricterdoor_Title", "<size=65%>Restricting Playable Character Superdoor</size>" },
                     { "Ed_Tool_structure_playablecharacters_restricterdoor_Desc", "Forbids or allows specific playable characters to enter through that pathway, this will affect the pathfindings of non-player characters." },
                 });
+        LevelStudioPlugin.Instance.selectableStickers.AddRange([
+            "cylnloon_buggedout",
+            "cylnloon_throwdecrease",
+            "testsubject_destabilizer",
+            "testsubject_timebender",
+            "thinker_smartercogs",
+            "thinker_fasterthinking",
+            "opuntia_solarstorage"
+            ]);
+        LevelStudioPlugin.Instance.stickerSprites.AddRange(new Dictionary<string, Sprite>() // Too lazy or too tired to create a 32x32 sprite for this.
+        {
+            { "cylnloon_buggedout", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("buggedout").sprite },
+            { "cylnloon_throwdecrease", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("throw--").sprite },
+            { "testsubject_destabilizer", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("Destabilizer").sprite },
+            { "testsubject_timebender", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("TimeBender").sprite },
+            { "thinker_smartercogs", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SmarterCogs").sprite },
+            { "thinker_fasterthinking", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("FasterThinking").sprite },
+            { "opuntia_solarstorage", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SolarStorage").sprite }
+        });
+        LevelStudioPlugin.Instance.selectableShopItems.Add("playablecharacters_tinkererdiploma");
         GameObject gameObject36 = EditorInterface.AddStructureGenericVisual("playablecharacters_restricterdoor", LoaderAdds.whitelist.gameObject);
         gameObject36.transform.Find("LockdownDoor_Model").transform.localPosition += Vector3.down * 10f;
         gameObject36.AddComponent<SettingsComponent>().offset = new Vector3(0f, 25f, 0f);
@@ -41,8 +63,9 @@ internal static class EditorAdds
         EditorInterfaceModes.AddModeCallback((mode, vanillaComplaint) =>
         {
             EditorInterfaceModes.AddToolsToCategory(mode, "items", [
-                new ItemTool("playablecharacters_unwrappedpresent", PlayableCharsPlugin.assetMan.Get<ItemObject>("PresentUnwrapped").itemSpriteSmall),
-                new ItemTool("playablecharacters_tinkerneerwrench", PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkerneerWrench").itemSpriteSmall)
+                new ItemTool("playablecharacters_unwrappedpresent"),
+                new ItemTool("playablecharacters_tinkerneerwrench"),
+                new ItemTool("playablecharacters_tinkererdiploma", LevelLoaderPlugin.Instance.itemObjects["playablecharacters_tinkererdiploma"].itemSpriteLarge)
             ]);
             if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.playablecharacters.modded") && Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.bcarnellchars"))
                 EditorInterfaceModes.AddToolToCategory(mode, "items", new ItemTool("playablecharacters_firewallblaster", PlayableCharsPlugin.assetMan.Get<ItemObject>("FirewallBlaster").itemSpriteSmall));

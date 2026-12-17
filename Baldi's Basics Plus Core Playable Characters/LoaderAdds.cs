@@ -28,6 +28,17 @@ internal static class LoaderAdds
         {
             { "playablecharacters_unwrappedpresent", PlayableCharsPlugin.assetMan.Get<ItemObject>("PresentUnwrapped") },
             { "playablecharacters_tinkerneerwrench", PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkerneerWrench") },
+            { "playablecharacters_tinkererdiploma", PlayableCharsPlugin.assetMan.Get<ItemObject>("TinkererUnlockItem") }
+        });
+        LevelLoaderPlugin.Instance.stickerAliases.AddRange(new()
+        {
+            { "cylnloon_buggedout", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("buggedout").sticker },
+            { "cylnloon_throwdecrease", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("throw--").sticker },
+            { "testsubject_destabilizer", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("Destabilizer").sticker },
+            { "testsubject_timebender", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("TimeBender").sticker },
+            { "thinker_smartercogs", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SmarterCogs").sticker },
+            { "thinker_fasterthinking", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("FasterThinking").sticker },
+            { "opuntia_solarstorage", PlayableCharsPlugin.assetMan.Get<PlayableCharacterStickerData>("SolarStorage").sticker }
         });
         if (Chainloader.PluginInfos.ContainsKey("alexbw145.baldiplus.bcarnellchars"))
             LevelLoaderPlugin.Instance.itemObjects.Add("playablecharacters_firewallblaster", PlayableCharsPlugin.assetMan.Get<ItemObject>("FirewallBlaster"));

@@ -77,9 +77,11 @@ namespace BBP_Playables.Core
             Harmony harmony = new Harmony(PLUGIN_GUID);
             Instance = this;
             harmony.PatchAllConditionals();
+#if DEMO
             MTM101BaldiDevAPI.AddWarningScreen(@"<color=orange>THIS MOD IS UNFINISHED!</color>
 Playable Characters Mod is a unfinished and this build is the <color=orange>full mod public demo</color> edition, things are subject to change!
 There will be improvements and additions once new updates come out, but some characters currently does not have such exclusivity.", false);
+#endif
             LoadingEvents.RegisterOnAssetsLoaded(Info, BBCRDataLoad(), LoadingEventOrder.Start);
             LoadingEvents.RegisterOnAssetsLoaded(Info, PreLoad(), LoadingEventOrder.Pre);
             LoadingEvents.RegisterOnAssetsLoaded(Info, ExtraLoad(), LoadingEventOrder.Post);

@@ -21,7 +21,7 @@
 {"key":"The Backpacker","value":"The Backpacker"},
 {"key":"Desc_Backpacker","value":"This student carries so much items\nwhere all of the weight decided to slow her down!\n\nP. Ability: Heavypacker\nAdds 8 more slots, which equals 16 slots in total!\nBut carrying too much items would result slowing down your hiking."},
 {"key":"The Tinkerneer","value":"The Tinkerer"},
-{"key":"Desc_Tinkerneer","value":"The inventor of inventions,\nshe builds new inventions with her trusty wrench!\n\nAbility: Engineering\nAllows the player to construct some obstacles,\nbut make sure that you have those tinkerneering items with you!"},
+{"key":"Desc_Tinkerneer","value":"The inventor of inventions,\nshe builds new inventions with her trusty wrench!\n\nP. Ability: Engineering\nShe can use her wrench without needing to buy an engineering diploma!"},
 {"key":"The Test Subject","value":"The Test Subject"},
 {"key":"Desc_TestSubject","value":"This creature wants to pass the test!\nBut can you help him pass the test?\n\nP. Ability: Passing Grade\nAllows the player to not get blinded by The Test\nand Math Machines gives out extra YTPs!\nOn the other hand,\ngetting a math machine wrong will make time faster on Baldi and his friends."},
 {"key":"The Speedrunner","value":"The Speedrunner"},
@@ -29,7 +29,7 @@
 {"key":"Magical Student","value":"Magical Student"},
 {"key":"Desc_Magical","value":"Wields a magic wand and does not care about the school rules,\nso he randomly sends people to detention.\n\n* Has a dumb brain"},
 {"key":"The Opuntia","value":"The Opuntia"},
-{"key":"Desc_Opuntia","value":"A living cacti that ended up traveling all the way\nto Baldi's schoolhouse in interest of others.\n\nP. Ability Photosynthesis:\nWhen the level starts, she will start to undergo growth.\nIf enough growth has passed, she will undergo blooming\nwith boosted movement speed and max stamina\nwith the cost of boosted stamina drain while running.\n\nP. Ability: Spike Burst\nAt some time, if she collided with a character that interrupts her,\nshe will burst out spikes from her skin,\ntemporarily blinding them for a very short period of time."},
+{"key":"Desc_Opuntia","value":"A living cacti that ended up traveling all the way\nto Baldi's schoolhouse in interest of others.\n\nP. Ability Photosynthesis:\nWhen the level starts, she will start to undergo growth.\nIf enough growth has passed, she will undergo blooming\nwith boosted movement speed and max stamina\nwith the cost of boosted stamina drain while running.\n\nAbility: Spike Burst\nAt some time, if she collided with a character that interrupts her,\nshe will burst out spikes from her skin,\ntemporarily blinding them for a very short period of time."},
 {"key":"Random Playable","value":"Random"},
 {"key":"Desc_RandomPlayable","value":"What character will you be?\n(Picks only unlocked characters!)"},
 
