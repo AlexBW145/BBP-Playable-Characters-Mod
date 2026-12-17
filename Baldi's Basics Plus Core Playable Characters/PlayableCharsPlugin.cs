@@ -2307,7 +2307,7 @@ ItemSlotLeft/ItemSlotRight to Select";
             }
             else
             {
-                backpackerBackup = savedBackpackItems.ToArray();
+                backpackerBackup = [.. savedBackpackItems];
                 partsInBackup = new(savedParts);
             }
             savedBackpackItems = new ItemObject[9];

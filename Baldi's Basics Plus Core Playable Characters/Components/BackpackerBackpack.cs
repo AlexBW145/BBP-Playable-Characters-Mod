@@ -48,8 +48,6 @@ public class BackpackerBackpack : PlayableCharacterComponent
                 items[i] = pm.itm.nothing;
         pm.itm.SetItem(PlayableCharsPlugin.assetMan.Get<ItemObject>("BackpackClosed"), pm.itm.maxItem);
         pm.itm.LockSlot(pm.itm.maxItem, true);
-        if ((bool)restoreItmsOnSpawn.GetValue(CoreGameManager.Instance) || PlayableCharsPlugin.gameStarted)
-            items = [.. PlayableCharsPlugin.Instance.gameSave.backpackerBackup];
 
         AchievementTracker.Instance?.RegisterAction(AchievementTrack);
     }

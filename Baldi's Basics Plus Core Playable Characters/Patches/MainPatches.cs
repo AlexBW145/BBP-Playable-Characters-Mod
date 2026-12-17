@@ -363,11 +363,25 @@ namespace BBP_Playables.Core.Patches
             if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
             {
                 var items = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
-                for (int i = 0; i < items.Length; i++)
+                for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
                     PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i] = items[i];
             }
             if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
                 PlayableCharsPlugin.Instance.gameSave.partsInBackup = new(__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv);
+        }
+
+        [HarmonyPatch(typeof(CoreGameManager), nameof(CoreGameManager.RestorePlayers)), HarmonyPostfix]
+        private static void RestoreBackups(CoreGameManager __instance)
+        {
+            if (__instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>() != null)
+            {
+                var items = __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items;
+                for (int i = 0; i < PlayableCharsPlugin.Instance.gameSave.backpackerBackup.Length; i++)
+                    items[i] = PlayableCharsPlugin.Instance.gameSave.backpackerBackup[i];
+                __instance.GetPlayer(0).gameObject.GetComponent<BackpackerBackpack>().items = items;
+            }
+            if (__instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>() != null)
+                __instance.GetPlayer(0).gameObject.GetComponent<TinkererManagerComponent>().partsInInv = new(PlayableCharsPlugin.Instance.gameSave.partsInBackup);
         }
 
         [HarmonyPatch(typeof(ItemManager), nameof(ItemManager.RemoveItem)), HarmonyPriority(Priority.HigherThanNormal), HarmonyPrefix] // I don't like you.

@@ -36,8 +36,6 @@ public class TinkererManagerComponent : PlayableCharacterComponent
                 }
             }
         }
-        if ((bool)restoreItmsOnSpawn.GetValue(CoreGameManager.Instance) || PlayableCharsPlugin.gameStarted)
-            partsInInv = new(PlayableCharsPlugin.Instance.gameSave.partsInBackup);
     }
 
     protected override void Start()
