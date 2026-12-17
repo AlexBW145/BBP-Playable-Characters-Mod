@@ -2265,8 +2265,8 @@ ItemSlotLeft/ItemSlotRight to Select";
         public override BepInEx.PluginInfo pluginInfo => PlayableCharsPlugin.Instance.Info;
         public PlayableCharacter Character;
         public int prevSlots;
-        public ItemObject[] backpackerBackup = new ItemObject[9];
-        public Dictionary<TinkererScrapPart, int> partsInBackup = new();
+        public ItemObject[] backpackerBackup = new ItemObject[9], savedBackpackItems = new ItemObject[9];
+        public Dictionary<TinkererScrapPart, int> partsInBackup = new(), savedParts = new();
         public string[] ach_triggers = new string[9];
         public bool diplomaWrenchBoosted = false;
 
@@ -2305,6 +2305,16 @@ ItemSlotLeft/ItemSlotRight to Select";
                 CharacterSelector.Instance?.SetValues();
                 AchievementTracker.Instance?.Reset();
             }
+            else
+            {
+                backpackerBackup = savedBackpackItems.ToArray();
+                partsInBackup = new(savedParts);
+            }
+            savedBackpackItems = new ItemObject[9];
+            var nothing = ItemMetaStorage.Instance.FindByEnum(Items.None).value;
+            for (int i = 0; i < savedBackpackItems.Length; i++)
+                savedBackpackItems[i] = nothing;
+            savedParts = new();
         }
 
         public override string[] GenerateTags()
@@ -2320,9 +2330,9 @@ ItemSlotLeft/ItemSlotRight to Select";
             var data = new PlayableCharsGameJSON();
             data.character = new(Character);
             data.prevSlots = prevSlots;
-            for (int i = 0; i < backpackerBackup.Length; i++)
-                data.backpackerBackup[i] = new(backpackerBackup[i]);
-            var allScraps = partsInBackup.ToList();
+            for (int i = 0; i < savedBackpackItems.Length; i++)
+                data.backpackerBackup[i] = new(savedBackpackItems[i]);
+            var allScraps = savedParts.ToList();
             data.scrappartsCount = new int[allScraps.Count];
             data.scrappartsBackup = new ScrapPartsIdentifier[allScraps.Count];
             for (int i = 0; i < allScraps.Count; i++)
@@ -2340,10 +2350,10 @@ ItemSlotLeft/ItemSlotRight to Select";
             Character = loadedObject.character.LocateObject();
             prevSlots = loadedObject.prevSlots;
             for (int i = 0; i < loadedObject.backpackerBackup.Length; ++i)
-                backpackerBackup[i] = loadedObject.backpackerBackup[i].LocateObject();
-            partsInBackup = new();
+                savedBackpackItems[i] = loadedObject.backpackerBackup[i].LocateObject();
+            savedParts = new();
             for (int i = 0; i < loadedObject.scrappartsBackup.Length; i++)
-                partsInBackup.Add(loadedObject.scrappartsBackup[i].GetScrapPartObject(), loadedObject.scrappartsCount[i]);
+                savedParts.Add(loadedObject.scrappartsBackup[i].GetScrapPartObject(), loadedObject.scrappartsCount[i]);
             diplomaWrenchBoosted = loadedObject.diplomaWrenchBoosted;
         }
 
